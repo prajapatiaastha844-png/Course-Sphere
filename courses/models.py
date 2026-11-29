@@ -2,6 +2,8 @@ from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from .validators import ALLOWED_NOTES_EXTENSIONS, validate_notes_file_size
+
 
 class Course(models.Model):
     class Level(models.TextChoices):
@@ -58,12 +60,34 @@ class CourseContent(models.Model):
     notes_file = models.FileField(
         upload_to="course_content/notes/",
         blank=True,
-        validators=[FileExtensionValidator(["pdf", "doc", "docx", "txt"])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=ALLOWED_NOTES_EXTENSIONS),
+            validate_notes_file_size,
+        ],
+        help_text="Upload notes in PDF, DOC, DOCX, or TXT format (max 10 MB).",
     )
     position = models.PositiveIntegerField(default=0)
 
     def __str__(self):
         return f"{self.course.title} - {self.title}"
+
+    @property
+    def youtube_embed_url(self):
+        if not self.video_url:
+            return ""
+        import re
+        match = re.search(r"(?:v=|\/)([0-9A-Za-z_-]{11})", self.video_url)
+        if match:
+            return f"https://www.youtube.com/embed/{match.group(1)}"
+        return ""
+
+    @property
+    def filename(self):
+        if self.notes_file:
+            import os
+            return os.path.basename(self.notes_file.name)
+        return ""
+
 
 
 class Cart(models.Model):

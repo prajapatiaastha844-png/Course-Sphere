@@ -3,6 +3,11 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import Course, CourseContent, Order
+from .validators import (
+    ALLOWED_NOTES_EXTENSIONS,
+    validate_notes_file_extension,
+    validate_notes_file_size,
+)
 
 
 class CourseForm(forms.ModelForm):
@@ -83,29 +88,55 @@ class CourseForm(forms.ModelForm):
 class CourseContentForm(forms.ModelForm):
     content = forms.CharField(
         required=False,
-        widget=forms.Textarea(attrs={"class": "form-control", "rows": 5}),
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-control",
+                "rows": 5,
+                "placeholder": "Write key takeaways, code examples, lecture notes, or an overview of this lesson...",
+            }
+        ),
     )
 
     class Meta:
         model = CourseContent
         fields = ["title", "content", "notes_file", "video_url", "position"]
         widgets = {
-            "title": forms.TextInput(attrs={"class": "form-control"}),
+            "title": forms.TextInput(
+                attrs={
+                    "class": "form-control form-control-lg",
+                    "placeholder": "e.g. Introduction to Django REST Framework",
+                }
+            ),
             "notes_file": forms.FileInput(
-                attrs={"class": "form-control", "accept": ".pdf,.doc,.docx,.txt"}
+                attrs={
+                    "class": "form-control",
+                    "accept": ".pdf,.doc,.docx,.txt",
+                }
             ),
             "video_url": forms.URLInput(
-                attrs={"class": "form-control", "placeholder": "https://"}
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "https://www.youtube.com/watch?v=... or direct MP4 link",
+                }
             ),
             "position": forms.NumberInput(
-                attrs={"class": "form-control", "min": "0"}
+                attrs={
+                    "class": "form-control",
+                    "min": "0",
+                    "placeholder": "1",
+                }
             ),
         }
         labels = {
-            "content": "Notes",
+            "content": "Lecture Content / Notes",
             "notes_file": "Notes file (PDF, DOC, DOCX, or TXT)",
             "video_url": "Video URL",
             "position": "Lesson position",
+        }
+        help_texts = {
+            "notes_file": "Allowed formats: PDF, DOC, DOCX, TXT. Maximum file size: 10 MB.",
+            "video_url": "Direct video link or YouTube lecture URL.",
+            "position": "Order in which this lesson appears in the syllabus (e.g. 1, 2, 3).",
         }
 
     def clean(self):
@@ -122,8 +153,9 @@ class CourseContentForm(forms.ModelForm):
 
     def clean_notes_file(self):
         notes_file = self.cleaned_data.get("notes_file")
-        if notes_file and notes_file.size > 10 * 1024 * 1024:
-            raise ValidationError("Notes file must be 10 MB or smaller.")
+        if notes_file:
+            validate_notes_file_size(notes_file)
+            validate_notes_file_extension(notes_file)
         return notes_file
 
 

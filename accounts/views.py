@@ -367,7 +367,7 @@ def register(request, role):
     return render(
         request,
         "accounts/register.html",
-        {"form": form, "role": role.title()},
+        {"form": form, "role": role.lower()},
     )
 
 
@@ -393,6 +393,8 @@ def dashboard(request):
         context["courses"] = profile.courses.all()
     elif isinstance(profile, Student):
         context["cart_items"] = profile.cart_items.select_related("course")
+        context["enrolled_courses"] = profile.enrolled_courses.all().select_related("instructor")
+        context["enrollments"] = Enrollment.objects.filter(student=profile).select_related("course__instructor")
     elif request.user.is_staff:
         successful_orders = Order.objects.filter(status=Order.Status.SUCCESS)
         context.update(

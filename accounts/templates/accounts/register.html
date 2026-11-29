@@ -1,307 +1,372 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Join CourseSphere | {{ role }}</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: #f4f7fb;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            min-height: 100vh;
-            margin: 0;
-            background:
-                radial-gradient(circle at 12% 18%, #dce8ff 0, transparent 26rem),
-                #f4f7fb;
-        }
-        a {
-            color: #2457c5;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        .site-header {
-            width: min(100% - 2.5rem, 1120px);
-            margin: 0 auto;
-            padding: 1.5rem 0;
-        }
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.7rem;
-            color: #172033;
-            font-size: 1.1rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-        }
-        .brand:hover {
-            text-decoration: none;
-        }
-        .brand-mark {
-            display: grid;
-            width: 2.4rem;
-            height: 2.4rem;
-            place-items: center;
-            border-radius: 0.75rem;
-            background: #2457c5;
-            color: #fff;
-            font-size: 0.85rem;
-            letter-spacing: 0;
-        }
-        .register-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(340px, 490px);
-            align-items: center;
-            gap: clamp(2rem, 7vw, 6rem);
-            width: min(100% - 2.5rem, 1040px);
-            min-height: calc(100vh - 5.5rem);
-            margin: 0 auto;
-            padding: 1rem 0 4rem;
-        }
-        .welcome {
-            max-width: 470px;
-        }
-        .eyebrow {
-            color: #2457c5;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-        }
-        .welcome h1 {
-            margin: 0.9rem 0 1rem;
-            font-size: clamp(2.4rem, 5vw, 3.8rem);
-            letter-spacing: -0.055em;
-            line-height: 1.08;
-        }
-        .welcome-copy {
-            max-width: 420px;
-            color: #607087;
-            font-size: 1.05rem;
-            line-height: 1.7;
-        }
-        .benefits {
-            display: grid;
-            gap: 0.85rem;
-            margin: 2rem 0 0;
-            padding: 0;
-            color: #33425a;
-            list-style: none;
-        }
-        .benefits li {
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-        }
-        .benefit-mark {
-            display: grid;
-            width: 1.6rem;
-            height: 1.6rem;
-            flex: 0 0 auto;
-            place-items: center;
-            border-radius: 50%;
-            background: #e4edff;
-            color: #2457c5;
-            font-size: 0.85rem;
-            font-weight: 700;
-        }
-        .register-card {
-            padding: clamp(1.5rem, 4vw, 2.5rem);
-            border: 1px solid #e3e9f2;
-            border-radius: 1.25rem;
-            background: #fff;
-            box-shadow: 0 24px 70px rgb(23 32 51 / 10%);
-        }
-        .card-kicker {
-            margin: 0 0 0.6rem;
-            color: #2457c5;
-            font-size: 0.82rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-        .register-card h2 {
-            margin: 0;
-            font-size: 1.75rem;
-            letter-spacing: -0.035em;
-        }
-        .card-copy {
-            margin: 0.55rem 0 1.6rem;
-            color: #607087;
-            line-height: 1.5;
-        }
-        .register-form p {
-            margin: 0 0 1rem;
-        }
-        .register-form label {
-            display: block;
-            margin-bottom: 0.45rem;
-            color: #33425a;
-            font-size: 0.92rem;
-            font-weight: 600;
-        }
-        .register-form input {
-            width: 100%;
-            min-height: 2.9rem;
-            padding: 0.7rem 0.8rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 0.6rem;
-            background: #fff;
-            color: #172033;
-            font: inherit;
-        }
-        .register-form input:focus {
-            border-color: #2457c5;
-            outline: 3px solid rgb(36 87 197 / 15%);
-        }
-        .register-form .helptext {
-            display: block;
-            margin-top: 0.4rem;
-            color: #607087;
-            font-size: 0.84rem;
-            line-height: 1.5;
-        }
-        .errorlist {
-            margin: 0.4rem 0 0;
-            padding-left: 1.2rem;
-            color: #b42318;
-            font-size: 0.88rem;
-        }
-        .submit-button {
-            width: 100%;
-            min-height: 3rem;
-            margin-top: 0.35rem;
-            border: 0;
-            border-radius: 0.65rem;
-            background: #2457c5;
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 700;
-            transition: background 150ms ease, transform 150ms ease;
-        }
-        .submit-button:hover {
-            transform: translateY(-1px);
-            background: #1d46a2;
-        }
-        .card-footer {
-            margin: 1.4rem 0 0;
-            padding-top: 1.15rem;
-            border-top: 1px solid #e8edf4;
-            color: #607087;
-            font-size: 0.9rem;
-            line-height: 1.8;
-            text-align: center;
-        }
-        .card-footer p {
-            margin: 0.2rem 0;
-        }
-        @media (max-width: 760px) {
-            .register-layout {
-                grid-template-columns: 1fr;
-                gap: 1.75rem;
-                max-width: 490px;
-                min-height: auto;
-                padding-top: 1rem;
-            }
-            .welcome {
-                text-align: center;
-            }
-            .welcome h1 {
-                font-size: 2.5rem;
-            }
-            .welcome-copy {
-                margin-right: auto;
-                margin-left: auto;
-            }
-            .benefits {
-                width: fit-content;
-                margin: 1.5rem auto 0;
-                text-align: left;
-            }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
-    </style>
-</head>
-<body>
-    <header class="site-header">
-        <a class="brand" href="{% url 'accounts:login' %}">
-            <span class="brand-mark" aria-hidden="true">CS</span>
-            <span>CourseSphere</span>
-        </a>
-    </header>
+{% extends "base.html" %}
+{% block title %}Create Account | CourseSphere{% endblock %}
 
-    <main class="register-layout">
-        <section class="welcome" aria-labelledby="welcome-heading">
-            {% if role == "Student" %}
-                <span class="eyebrow">Your learning journey</span>
-                <h1 id="welcome-heading">Make learning yours.</h1>
-                <p class="welcome-copy">Create your student account and discover courses designed for your next big step.</p>
-                <ul class="benefits">
-                    <li><span class="benefit-mark" aria-hidden="true">✓</span>Explore courses that match your goals</li>
-                    <li><span class="benefit-mark" aria-hidden="true">✓</span>Keep your learning in one place</li>
-                    <li><span class="benefit-mark" aria-hidden="true">✓</span>Learn at your own pace</li>
-                </ul>
-            {% elif role == "Instructor" %}
-                <span class="eyebrow">Teach on CourseSphere</span>
-                <h1 id="welcome-heading">Share what you know.</h1>
-                <p class="welcome-copy">Create your instructor account and bring practical learning to more students.</p>
-                <ul class="benefits">
-                    <li><span class="benefit-mark" aria-hidden="true">✓</span>Share your subject expertise</li>
-                    <li><span class="benefit-mark" aria-hidden="true">✓</span>Build meaningful learning experiences</li>
-                    <li><span class="benefit-mark" aria-hidden="true">✓</span>Support students as they grow</li>
-                </ul>
-            {% else %}
-                <span class="eyebrow">CourseSphere account</span>
-                <h1 id="welcome-heading">Set up your profile.</h1>
-                <p class="welcome-copy">Complete your account details to continue.</p>
-            {% endif %}
-        </section>
+{% block extra_css %}
+<style>
+  .auth-wrapper {
+    min-height: calc(100vh - 70px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg-body);
+  }
 
-        <section class="register-card" aria-labelledby="register-heading">
-            <p class="card-kicker">
-                {% if role == "Instructor" %}
-                    Join as an instructor
-                {% elif role == "Student" %}
-                    Join as a student
-                {% else %}
-                    {{ role }} profile
-                {% endif %}
-            </p>
-            <h2 id="register-heading">Create your account</h2>
-            {% if role == "Admin" %}
-                <p class="card-copy">Admin profiles can only be created for staff accounts.</p>
-            {% else %}
-                <p class="card-copy">Fill in your details to get started. All fields are required.</p>
-            {% endif %}
+  .auth-brand {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #2563eb 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 4rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
 
-            <form class="register-form" method="post">
-                {% csrf_token %}
-                {{ form.as_p }}
-                <button class="submit-button" type="submit">Create {{ role|lower }} account</button>
-            </form>
+  .role-instructor .auth-brand {
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #059669 100%);
+  }
 
-            <div class="card-footer">
-                <p>Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
-                <p><a href="{% url 'accounts:forgot_password' %}">Forgot your password?</a></p>
-            </div>
-        </section>
-    </main>
-</body>
-</html>
+  .auth-brand::before {
+    content: '';
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 320px;
+    height: 320px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 50%;
+  }
+
+  .auth-brand-logo {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .auth-brand h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 1.25rem;
+  }
+
+  .auth-brand p {
+    font-size: 1.05rem;
+    opacity: 0.8;
+    line-height: 1.7;
+    max-width: 360px;
+  }
+
+  .auth-features {
+    margin-top: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .auth-feature-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+    opacity: 0.85;
+  }
+
+  .auth-feature-item i {
+    font-size: 1.1rem;
+    color: #93c5fd;
+  }
+
+  .auth-form-side {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    background: var(--bg-body);
+    overflow-y: auto;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-card);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xl);
+    padding: 2.5rem 2.25rem;
+    border: 1px solid var(--border-color);
+  }
+
+  .auth-card-header {
+    text-align: center;
+    margin-bottom: 1.75rem;
+  }
+
+  .auth-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.9rem;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  .role-instructor .auth-role-badge {
+    background: #d1fae5;
+    color: #065f46;
+  }
+
+  .auth-card-header h2 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .auth-card-header p {
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.1rem;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.35rem;
+  }
+
+  .input-with-icon {
+    position: relative;
+  }
+
+  .input-with-icon i {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .input-with-icon input,
+  .input-with-icon select,
+  .input-with-icon textarea {
+    width: 100%;
+    padding: 0.65rem 1rem 0.65rem 2.4rem;
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: var(--text-main);
+    background: var(--bg-body);
+    transition: var(--transition);
+    outline: none;
+  }
+
+  .input-with-icon input:focus,
+  .input-with-icon select:focus {
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+
+  .role-instructor .input-with-icon input:focus,
+  .role-instructor .input-with-icon select:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px #d1fae5;
+  }
+
+  .btn-auth {
+    width: 100%;
+    padding: 0.8rem;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .role-instructor .btn-auth {
+    background: #059669;
+  }
+
+  .btn-auth:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .auth-footer-text {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  .auth-footer-text a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .role-instructor .auth-footer-text a {
+    color: #059669;
+  }
+  }
+
+  .auth-footer-text a:hover {
+    text-decoration: underline;
+  }
+
+  .switch-role {
+    text-align: center;
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .switch-role a {
+    color: var(--text-main);
+    font-weight: 500;
+    text-decoration: underline;
+  }
+
+  .errorlist {
+    list-style: none;
+    color: var(--danger);
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+  }
+
+  .errorlist li::before {
+    content: '⚠ ';
+  }
+
+  .help-text {
+    font-size: 0.78rem;
+    color: var(--text-light);
+    margin-top: 0.25rem;
+  }
+
+  @media (max-width: 768px) {
+    .auth-wrapper {
+      grid-template-columns: 1fr;
+    }
+
+    .auth-brand {
+      display: none;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper {% if role == 'instructor' %}role-instructor{% endif %}">
+  <!-- Left Brand Panel -->
+  <div class="auth-brand">
+    <div class="auth-brand-logo">
+      <i class="fas fa-graduation-cap"></i> CourseSphere
+    </div>
+    {% if role == 'instructor' %}
+    <h1>Share what you know. 🎓</h1>
+    <p>Create and sell courses, reach thousands of learners, and build your teaching brand on CourseSphere.</p>
+    <div class="auth-features">
+      <div class="auth-feature-item"><i class="fas fa-upload"></i> Upload video lessons and materials</div>
+      <div class="auth-feature-item"><i class="fas fa-chart-line"></i> Track enrollments and revenue</div>
+      <div class="auth-feature-item"><i class="fas fa-star"></i> Build your instructor reputation</div>
+      <div class="auth-feature-item"><i class="fas fa-headset"></i> Dedicated instructor support</div>
+    </div>
+    {% else %}
+    <h1>Make learning yours. 🚀</h1>
+    <p>Join thousands of students upskilling with expert-led courses on CourseSphere — at your own pace.</p>
+    <div class="auth-features">
+      <div class="auth-feature-item"><i class="fas fa-play-circle"></i> HD video courses by top instructors</div>
+      <div class="auth-feature-item"><i class="fas fa-certificate"></i> Completion certificates for every course</div>
+      <div class="auth-feature-item"><i class="fas fa-mobile-alt"></i> Learn anytime, anywhere</div>
+      <div class="auth-feature-item"><i class="fas fa-infinity"></i> Lifetime access to enrolled courses</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Form Panel -->
+  <div class="auth-form-side">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="auth-role-badge">
+          {% if role == 'instructor' %}<i class="fas fa-chalkboard-teacher"></i> Instructor Account
+          {% else %}<i class="fas fa-user-graduate"></i> Student Account{% endif %}
+        </div>
+        <h2>Create Your Account</h2>
+        <p>Fill in your details to get started for free</p>
+      </div>
+
+      {% if form.non_field_errors %}
+      <div
+        style="background:var(--danger-bg);border:1.5px solid var(--danger-border);border-radius:var(--radius-md);padding:0.75rem 1rem;margin-bottom:1rem;">
+        <span style="color:var(--danger);font-size:0.875rem;">
+          <i class="fas fa-exclamation-circle"></i>
+          {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+        </span>
+      </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          <div class="input-with-icon">
+            {% if 'password' in field.name %}<i class="fas fa-lock"></i>
+            {% elif 'email' in field.name or field.name == 'username' %}<i class="fas fa-envelope"></i>
+            {% elif 'name' in field.name %}<i class="fas fa-user"></i>
+            {% elif 'id' in field.name %}<i class="fas fa-id-card"></i>
+            {% elif 'specialization' in field.name %}<i class="fas fa-book"></i>
+            {% else %}<i class="fas fa-pen"></i>{% endif %}
+            {{ field }}
+          </div>
+          {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          {% if field.help_text %}<p class="help-text">{{ field.help_text }}</p>{% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn-auth">
+          <i class="fas fa-user-plus"></i>
+          {% if role == 'instructor' %}Create Instructor Account{% else %}Create Student Account{% endif %}
+        </button>
+      </form>
+
+      <div class="auth-footer-text">
+        Already have an account? <a href="{% url 'accounts:login' %}">Sign in here</a>
+      </div>
+      <div class="switch-role">
+        {% if role == 'instructor' %}
+        Want to learn instead? <a href="{% url 'accounts:register' 'student' %}">Register as Student</a>
+        {% else %}
+        Want to teach? <a href="{% url 'accounts:register' 'instructor' %}">Register as Instructor</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

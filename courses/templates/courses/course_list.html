@@ -1,333 +1,303 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Courses | CourseSphere</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: #f4f7fb;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-        }
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem max(1.25rem, calc((100% - 1100px) / 2));
-            background: #fff;
-            border-bottom: 1px solid #e3e9f2;
-        }
-        header a {
-            color: #2457c5;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        main {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 3rem 1.25rem;
-        }
-        .intro {
-            margin-bottom: 2rem;
-        }
-        .intro p {
-            color: #607087;
-            margin-bottom: 0;
-        }
-        .search-form {
-            display: grid;
-            grid-template-columns: minmax(240px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
-            align-items: flex-end;
-            gap: 0.75rem;
-            margin: 0 0 2rem;
-        }
-        .search-field {
-            min-width: 0;
-        }
-        .search-form label {
-            display: block;
-            margin-bottom: 0.45rem;
-            color: #33425a;
-            font-size: 0.92rem;
-            font-weight: 600;
-        }
-        .search-form input,
-        .search-form select {
-            width: 100%;
-            min-height: 3rem;
-            padding: 0.7rem 0.85rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 0.6rem;
-            background: #fff;
-            color: #172033;
-            font: inherit;
-        }
-        .search-form input:focus,
-        .search-form select:focus {
-            border-color: #2457c5;
-            outline: 3px solid rgb(36 87 197 / 15%);
-        }
-        .search-form button {
-            min-height: 3rem;
-            padding: 0.7rem 1.25rem;
-            border: 0;
-            border-radius: 0.6rem;
-            background: #2457c5;
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 700;
-        }
-        .search-form button:hover {
-            background: #1d46a2;
-        }
-        .course-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 1.25rem;
-        }
-        .course-card {
-            display: flex;
-            flex-direction: column;
-            padding: 1.5rem;
-            background: #fff;
-            border: 1px solid #e3e9f2;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgb(23 32 51 / 5%);
-        }
-        .category {
-            color: #2457c5;
-            font-size: 0.8rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-        .course-card h2 {
-            margin: 0.65rem 0;
-            font-size: 1.2rem;
-        }
-        .course-card form {
-            margin-top: 1rem;
-        }
-        .course-card button {
-            padding: 0.65rem 0.9rem;
-            border: 0;
-            border-radius: 0.55rem;
-            background: #2457c5;
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 700;
-        }
-        .description {
-            color: #607087;
-            line-height: 1.55;
-        }
-        .details {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem 1rem;
-            margin-top: auto;
-            padding-top: 1rem;
-            color: #607087;
-            font-size: 0.9rem;
-        }
-        .price {
-            color: #172033;
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-        .empty-state {
-            padding: 2rem;
-            background: #fff;
-            border: 1px dashed #b9c5d6;
-            border-radius: 12px;
-            color: #607087;
-            text-align: center;
-        }
-        .empty-state a {
-            display: inline-block;
-            margin-top: 0.5rem;
-            color: #2457c5;
-            font-weight: 700;
-        }
-        .course-count {
-            margin: -0.75rem 0 1rem;
-            color: #607087;
-        }
-        .pagination {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-        .pagination a {
-            padding: 0.65rem 0.9rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 0.55rem;
-            background: #fff;
-            color: #2457c5;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        .pagination a:hover {
-            background: #edf3ff;
-        }
-        .pagination-status {
-            color: #607087;
-        }
-        @media (max-width: 760px) {
-            .search-form {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-            .search-form button {
-                grid-column: 1 / -1;
-            }
-        }
-        @media (max-width: 520px) {
-            .search-form {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body>
-    <header>
-        <strong>CourseSphere</strong>
-        <nav aria-label="Account navigation">
-            <a href="{% url 'courses:cart' %}">My cart</a>
-            <a href="{% url 'accounts:dashboard' %}">My account</a>
-        </nav>
-    </header>
-    <main>
-        {% if messages %}
-            <div class="messages" role="status" style="margin-bottom: 1.5rem; padding: 1rem; border-radius: 0.6rem; background: #e8f1ff; border: 1px solid #d5e1fb;">
-                {% for message in messages %}
-                    <p style="margin: 0; color: #172033; font-weight: 500;">{{ message }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
-        <section class="intro">
-            <h1>Explore courses</h1>
-            <p>Find a course to help you learn something new.</p>
-        </section>
+{% extends "base.html" %}
 
-        <form class="search-form" method="get" role="search">
+{% block title %}Explore Courses | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .catalog-hero {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #ffffff;
+        padding: 3rem 0 2.5rem;
+        margin-bottom: 2rem;
+    }
+    .catalog-hero h1 {
+        font-size: clamp(2rem, 4vw, 2.75rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin-bottom: 0.5rem;
+    }
+    .catalog-hero p {
+        color: #94a3b8;
+        font-size: 1.1rem;
+        max-width: 600px;
+        margin: 0;
+    }
+    .search-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 2.5rem;
+    }
+    .search-form {
+        display: grid;
+        grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(160px, 1fr) auto;
+        gap: 1rem;
+        align-items: flex-end;
+    }
+    .search-field label {
+        display: block;
+        margin-bottom: 0.4rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--dark);
+    }
+    .search-form input,
+    .search-form select {
+        width: 100%;
+        min-height: 2.85rem;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: #ffffff;
+        color: var(--text-main);
+        font: inherit;
+        font-size: 0.95rem;
+        transition: var(--transition);
+    }
+    .search-form input:focus,
+    .search-form select:focus {
+        border-color: var(--primary);
+        outline: 3px solid rgba(37, 99, 235, 0.15);
+    }
+    .search-form button {
+        min-height: 2.85rem;
+        padding: 0.65rem 1.5rem;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: var(--primary);
+        color: #ffffff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .search-form button:hover {
+        background: var(--primary-hover);
+    }
+    .course-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 1.75rem;
+    }
+    .course-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        transition: var(--transition);
+        box-shadow: var(--shadow-sm);
+        position: relative;
+    }
+    .course-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
+        border-color: var(--primary-border);
+    }
+    .category {
+        color: var(--primary);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        display: inline-block;
+        margin-bottom: 0.4rem;
+    }
+    .course-card h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0.25rem 0 0.65rem;
+        line-height: 1.35;
+    }
+    .course-card h2 a {
+        color: var(--dark);
+    }
+    .course-card h2 a:hover {
+        color: var(--primary);
+    }
+    .description {
+        color: var(--text-muted);
+        font-size: 0.925rem;
+        line-height: 1.6;
+        margin-bottom: 1.25rem;
+        flex: 1;
+    }
+    .course-meta-tags {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        font-size: 0.82rem;
+    }
+    .details {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-light);
+        margin-top: auto;
+    }
+    .price {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--dark);
+    }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 1.5rem;
+        background: #ffffff;
+        border: 1px dashed var(--border-color);
+        border-radius: var(--radius-lg);
+        color: var(--text-muted);
+    }
+    .pagination-bar {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 3rem;
+    }
+    @media (max-width: 800px) {
+        .search-form {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="catalog-hero">
+    <div class="container">
+        <h1>Explore Courses</h1>
+        <p>Advance your career with industry-tailored courses taught by top experts.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="search-card">
+        <form class="search-form" method="get" action="{% url 'courses:course_list' %}">
             <div class="search-field">
-                <label for="course-search">Search by course title or category</label>
+                <label for="id_search_query">Search Courses</label>
                 <input
-                    id="course-search"
+                    id="id_search_query"
                     type="search"
                     name="q"
                     value="{{ search_query }}"
-                    placeholder="Try “design” or “science”"
+                    placeholder="Search by title or category..."
                 >
             </div>
             <div class="search-field">
-                <label for="course-category">Category</label>
-                <select id="course-category" name="category">
+                <label for="id_category_filter">Category</label>
+                <select id="id_category_filter" name="category">
                     <option value="">All categories</option>
                     {% for category in categories %}
-                        <option value="{{ category }}"{% if selected_category == category %} selected{% endif %}>
+                        <option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>
                             {{ category }}
                         </option>
                     {% endfor %}
                 </select>
             </div>
             <div class="search-field">
-                <label for="course-level">Level</label>
-                <select id="course-level" name="level">
+                <label for="id_level_filter">Skill Level</label>
+                <select id="id_level_filter" name="level">
                     <option value="">All levels</option>
-                    {% for level_value, level_label in levels %}
-                        <option value="{{ level_value }}"{% if selected_level == level_value %} selected{% endif %}>
-                            {{ level_label }}
+                    {% for value, label in levels %}
+                        <option value="{{ value }}" {% if value == selected_level %}selected{% endif %}>
+                            {{ label }}
                         </option>
                     {% endfor %}
                 </select>
             </div>
-            <button type="submit">Search</button>
+            <button type="submit">
+                <i class="fa-solid fa-magnifying-glass"></i> Search
+            </button>
         </form>
+    </div>
 
-        {% if courses %}
-            <p class="course-count" role="status">
-                {{ page_obj.paginator.count }} course{{ page_obj.paginator.count|pluralize }} found
-            </p>
-            <section class="course-grid" aria-label="Available courses" aria-live="polite">
-                {% for course in courses %}
-                    <article class="course-card">
-                        <span class="category">{{ course.category }}</span>
-                        <h2>
-                            <a href="{% url 'courses:course_detail' course.pk %}">
-                                {{ course.title }}
-                            </a>
-                        </h2>
-                        <p class="description">{{ course.description }}</p>
-                        <div class="details">
-                            <span>{{ course.get_level_display }}</span>
-                            <span>
-                                {% if course.instructor %}
-                                    {{ course.instructor.name }}
-                                {% else %}
-                                    Instructor to be announced
-                                {% endif %}
-                            </span>
-                            <span class="price">Price: {{ course.price|floatformat:2 }}</span>
-                        </div>
+    {% if courses %}
+        <div class="course-grid">
+            {% for course in courses %}
+                <article class="course-card">
+                    <span class="category">{{ course.category }}</span>
+                    <h2>
+                        <a href="{% url 'courses:course_detail' course.pk %}">{{ course.title }}</a>
+                    </h2>
+                    <p class="description">{{ course.description|truncatewords:24 }}</p>
+                    
+                    <div class="course-meta-tags">
+                        <span class="role-badge student" style="font-size: 0.72rem;">{{ course.get_level_display }}</span>
+                        <span style="color: var(--text-muted); font-size: 0.8rem;">
+                            <i class="fa-solid fa-chalkboard-user"></i> {{ course.instructor.name|default:"Instructor to be announced" }}
+                        </span>
+                    </div>
+
+                    <div class="details">
+                        <span class="price">
+                            {% if course.price == 0 %}
+                                Free
+                            {% else %}
+                                ₹{{ course.price|floatformat:2 }}
+                            {% endif %}
+                        </span>
+
                         {% if course.pk in cart_course_ids %}
-                            <div style="display: flex; gap: 0.5rem; margin-top: 1rem; align-items: center;">
-                                <a href="{% url 'courses:cart' %}" style="flex: 1; text-align: center; text-decoration: none; padding: 0.65rem 0.9rem; border-radius: 0.55rem; background: #e8f1ff; color: #2457c5; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; min-height: 2.6rem;">In cart &#10003;</a>
-                                <form method="post" action="{% url 'courses:remove_course_from_cart' course.pk %}" style="margin: 0;">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                    <button type="submit" style="padding: 0.65rem 0.9rem; border: 1px solid #cbd5e1; border-radius: 0.55rem; background: #fff; color: #a32626; cursor: pointer; font: inherit; font-weight: 700; min-height: 2.6rem;">Remove</button>
-                                </form>
-                            </div>
+                            <a href="{% url 'courses:cart' %}" class="btn btn-secondary btn-sm" style="background: var(--bg-body); color: var(--primary); font-weight: 700;">
+                                <i class="fa-solid fa-check"></i> In cart
+                            </a>
                         {% else %}
                             <form method="post" action="{% url 'courses:add_to_cart' course.pk %}">
                                 {% csrf_token %}
-                                <button type="submit">Add to cart</button>
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="fa-solid fa-cart-plus"></i> Add to cart
+                                </button>
                             </form>
                         {% endif %}
-                    </article>
-                {% endfor %}
-            </section>
-            {% if page_obj.has_other_pages %}
-                <nav class="pagination" aria-label="Course list pages">
-                    {% if page_obj.has_previous %}
-                        <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
-                            Previous
-                        </a>
-                    {% endif %}
-                    <span class="pagination-status">
-                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-                    </span>
-                    {% if page_obj.has_next %}
-                        <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
-                            Next
-                        </a>
-                    {% endif %}
-                </nav>
-            {% endif %}
-        {% elif search_query or selected_category or selected_level %}
-            <div class="empty-state" role="status">
-                <p>No courses match your search and filters. Try changing your selections.</p>
-                <a href="{% url 'courses:course_list' %}">Clear search and filters</a>
-            </div>
-        {% else %}
-            <div class="empty-state" role="status">
-                <p>There are no published courses yet. Please check back soon.</p>
-            </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="pagination-bar" aria-label="Course pagination">
+                {% if page_obj.has_previous %}
+                    <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm">
+                        &larr; Previous
+                    </a>
+                {% endif %}
+
+                <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600;">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm">
+                        Next &rarr;
+                    </a>
+                {% endif %}
+            </nav>
         {% endif %}
-    </main>
-</body>
-</html>
+
+    {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-magnifying-glass" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+            {% if search_query or selected_category or selected_level %}
+                <h3 style="color: var(--dark); margin-bottom: 0.5rem;">No courses match your search</h3>
+                <p style="margin-bottom: 1.5rem;">Try adjusting your keywords or filters to find what you are looking for.</p>
+                <a href="{% url 'courses:course_list' %}" class="btn btn-primary">
+                    Clear search
+                </a>
+            {% else %}
+                <h3 style="color: var(--dark); margin-bottom: 0.5rem;">There are no published courses yet.</h3>
+                <p>New courses are being prepared by our instructors. Please check back soon!</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

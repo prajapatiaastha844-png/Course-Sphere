@@ -10,7 +10,15 @@ from django.urls import reverse
 import razorpay
 
 from accounts.models import Instructor, Student
+from .forms import CourseContentForm
 from .models import Cart, Course, CourseContent, Order
+from .validators import (
+    ALLOWED_NOTES_EXTENSIONS,
+    MAX_NOTES_FILE_SIZE_BYTES,
+    MAX_NOTES_FILE_SIZE_MB,
+    validate_notes_file_extension,
+    validate_notes_file_size,
+)
 
 
 class CartModelTests(TestCase):
@@ -864,3 +872,309 @@ class RazorpayCheckoutTests(TestCase):
         self.assertTemplateUsed(response, "courses/order_success.html")
         self.assertContains(response, "Payment Successful!")
         self.assertContains(response, self.course.title)
+
+
+class CourseClassroomAndContentManagementTests(TestCase):
+    def setUp(self):
+        self.student_user = get_user_model().objects.create_user(
+            username="classroom-student@example.com",
+            email="classroom-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Classroom Student",
+            email=self.student_user.email,
+            student_id="CLASS-ST-001",
+        )
+        self.instructor_user = get_user_model().objects.create_user(
+            username="classroom-instructor@example.com",
+            email="classroom-instructor@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Classroom Instructor",
+            email=self.instructor_user.email,
+            employee_id="CLASS-IN-001",
+            specialization="Web Development",
+        )
+        self.course = Course.objects.create(
+            title="Full-Stack Web Development",
+            category="Programming",
+            price=Decimal("0.00"),
+            instructor=self.instructor,
+            is_published=True,
+        )
+        self.content1 = CourseContent.objects.create(
+            course=self.course,
+            title="HTML Basics",
+            content="Introduction to semantic HTML.",
+            video_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            position=1,
+        )
+        self.content2 = CourseContent.objects.create(
+            course=self.course,
+            title="CSS Layouts",
+            content="Flexbox and CSS Grid.",
+            video_url="https://youtu.be/dQw4w9WgXcQ",
+            position=2,
+        )
+
+    def test_youtube_embed_url_and_filename_property(self):
+        self.assertEqual(
+            self.content1.youtube_embed_url,
+            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        )
+        self.assertEqual(
+            self.content2.youtube_embed_url,
+            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        )
+
+    def test_student_can_enroll_in_free_course(self):
+        self.client.force_login(self.student_user)
+        response = self.client.get(
+            reverse("courses:enroll_free", kwargs={"pk": self.course.pk})
+        )
+        self.assertRedirects(
+            response,
+            reverse("courses:course_learn", kwargs={"pk": self.course.pk}),
+        )
+        from accounts.models import Enrollment
+        self.assertTrue(
+            Enrollment.objects.filter(student=self.student, course=self.course).exists()
+        )
+
+    def test_enrolled_student_can_access_classroom(self):
+        from accounts.models import Enrollment
+        Enrollment.objects.create(student=self.student, course=self.course)
+
+        self.client.force_login(self.student_user)
+        response = self.client.get(
+            reverse("courses:course_learn", kwargs={"pk": self.course.pk})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "courses/course_learn.html")
+        self.assertContains(response, "HTML Basics")
+        self.assertContains(response, "https://www.youtube.com/embed/dQw4w9WgXcQ")
+
+    def test_unenrolled_student_redirected_with_message(self):
+        self.client.force_login(self.student_user)
+        response = self.client.get(
+            reverse("courses:course_learn", kwargs={"pk": self.course.pk})
+        )
+        self.assertRedirects(
+            response,
+            reverse("courses:course_detail", kwargs={"pk": self.course.pk}),
+        )
+
+    def test_instructor_can_edit_and_delete_course_content(self):
+        self.client.force_login(self.instructor_user)
+
+        # Edit lesson
+        edit_url = reverse(
+            "courses:edit_course_content",
+            kwargs={"course_pk": self.course.pk, "content_pk": self.content1.pk},
+        )
+        edit_response = self.client.post(
+            edit_url,
+            {
+                "title": "HTML5 Advanced Basics",
+                "content": "Updated HTML content.",
+                "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "position": 1,
+            },
+        )
+        self.assertRedirects(edit_response, reverse("courses:instructor_dashboard"))
+        self.content1.refresh_from_db()
+        self.assertEqual(self.content1.title, "HTML5 Advanced Basics")
+
+        # Delete lesson
+        delete_url = reverse(
+            "courses:delete_course_content",
+            kwargs={"course_pk": self.course.pk, "content_pk": self.content2.pk},
+        )
+        delete_response = self.client.post(delete_url)
+        self.assertRedirects(delete_response, reverse("courses:instructor_dashboard"))
+        self.assertFalse(CourseContent.objects.filter(pk=self.content2.pk).exists())
+
+    def test_instructor_can_view_manage_course_contents_page(self):
+        self.client.force_login(self.instructor_user)
+        url = reverse("courses:manage_course_contents", kwargs={"pk": self.course.pk})
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "courses/manage_course_contents.html")
+        self.assertContains(response, self.course.title)
+        self.assertContains(response, self.content1.title)
+        self.assertContains(response, self.content2.title)
+        self.assertEqual(list(response.context["contents"]), [self.content1, self.content2])
+
+    def test_instructor_cannot_manage_another_instructors_course_contents(self):
+        other_user = get_user_model().objects.create_user(
+            username="other-instructor-contents@example.com",
+            password="StrongPassword-2026!",
+        )
+        Instructor.objects.create(
+            user=other_user,
+            name="Other Instructor",
+            email=other_user.email,
+            employee_id="OTHER-IN-99",
+            specialization="Design",
+        )
+        self.client.force_login(other_user)
+        url = reverse("courses:manage_course_contents", kwargs={"pk": self.course.pk})
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_cannot_access_manage_course_contents(self):
+        self.client.force_login(self.student_user)
+        url = reverse("courses:manage_course_contents", kwargs={"pk": self.course.pk})
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 403)
+
+
+class CourseContentUploadValidationTests(TestCase):
+    def setUp(self):
+        self.temp_media = TemporaryDirectory()
+        self.addCleanup(self.temp_media.cleanup)
+        self.instructor_user = get_user_model().objects.create_user(
+            username="upload-instructor@example.com",
+            email="upload-instructor@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Upload Instructor",
+            email=self.instructor_user.email,
+            employee_id="UP-IN-001",
+            specialization="Computer Science",
+        )
+        self.course = Course.objects.create(
+            title="Upload Test Course",
+            category="CS",
+            price=Decimal("0.00"),
+            instructor=self.instructor,
+            is_published=True,
+        )
+
+    def test_validator_accepts_valid_extensions(self):
+        for ext in ["pdf", "doc", "docx", "txt", "PDF", "TXT"]:
+            file = SimpleUploadedFile(f"lecture.{ext}", b"Hello notes content")
+            validate_notes_file_extension(file)
+
+    def test_validator_rejects_unallowed_extensions(self):
+        for ext in ["exe", "py", "sh", "zip", "png", "mp4"]:
+            file = SimpleUploadedFile(f"script.{ext}", b"echo hello")
+            with self.assertRaises(ValidationError) as ctx:
+                validate_notes_file_extension(file)
+            self.assertIn("Unsupported file extension", str(ctx.exception))
+
+    def test_validator_accepts_valid_file_size(self):
+        file = SimpleUploadedFile("notes.pdf", b"x" * 1024)
+        validate_notes_file_size(file)
+
+    def test_validator_rejects_file_exceeding_10mb(self):
+        oversized = SimpleUploadedFile("big.pdf", b"x" * (11 * 1024 * 1024))
+        with self.assertRaises(ValidationError) as ctx:
+            validate_notes_file_size(oversized)
+        self.assertIn("10 MB or smaller", str(ctx.exception))
+
+    def test_validator_rejects_empty_file(self):
+        empty_file = SimpleUploadedFile("empty.pdf", b"")
+        with self.assertRaises(ValidationError) as ctx:
+            validate_notes_file_size(empty_file)
+        self.assertIn("cannot be empty", str(ctx.exception))
+
+    def test_form_validation_valid_file(self):
+        with override_settings(MEDIA_ROOT=self.temp_media.name):
+            valid_file = SimpleUploadedFile("notes.pdf", b"%PDF-1.4 test notes", content_type="application/pdf")
+            form = CourseContentForm(
+                data={"title": "Lesson 1", "position": 1},
+                files={"notes_file": valid_file},
+            )
+            self.assertTrue(form.is_valid(), form.errors)
+
+    def test_form_validation_rejects_invalid_extension(self):
+        bad_file = SimpleUploadedFile("malware.exe", b"binarycontent", content_type="application/x-msdownload")
+        form = CourseContentForm(
+            data={"title": "Lesson 1", "position": 1},
+            files={"notes_file": bad_file},
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("notes_file", form.errors)
+        self.assertTrue(any("Unsupported file extension" in err for err in form.errors["notes_file"]))
+
+    def test_form_validation_rejects_oversized_file(self):
+        big_file = SimpleUploadedFile("huge.pdf", b"x" * (11 * 1024 * 1024), content_type="application/pdf")
+        form = CourseContentForm(
+            data={"title": "Lesson 1", "position": 1},
+            files={"notes_file": big_file},
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("notes_file", form.errors)
+        self.assertTrue(any("10 MB or smaller" in err for err in form.errors["notes_file"]))
+
+    def test_form_validation_rejects_empty_file(self):
+        empty_file = SimpleUploadedFile("empty.txt", b"", content_type="text/plain")
+        form = CourseContentForm(
+            data={"title": "Lesson 1", "position": 1},
+            files={"notes_file": empty_file},
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("notes_file", form.errors)
+        self.assertTrue(any("empty" in err.lower() for err in form.errors["notes_file"]))
+
+    def test_view_upload_valid_notes_file(self):
+        self.client.force_login(self.instructor_user)
+        with override_settings(MEDIA_ROOT=self.temp_media.name):
+            pdf_file = SimpleUploadedFile("syllabus.pdf", b"%PDF sample syllabus data", content_type="application/pdf")
+            response = self.client.post(
+                reverse("courses:add_course_content", kwargs={"pk": self.course.pk}),
+                {
+                    "title": "Course Syllabus",
+                    "position": 1,
+                    "notes_file": pdf_file,
+                },
+            )
+            self.assertRedirects(response, reverse("courses:instructor_dashboard"))
+            content = CourseContent.objects.get(course=self.course, title="Course Syllabus")
+            self.assertTrue(content.notes_file.name.endswith(".pdf"))
+            self.assertEqual(content.filename, "syllabus.pdf")
+
+    def test_view_upload_rejects_invalid_file_extension(self):
+        self.client.force_login(self.instructor_user)
+        with override_settings(MEDIA_ROOT=self.temp_media.name):
+            bad_file = SimpleUploadedFile("script.py", b"print('hack')", content_type="text/x-python")
+            response = self.client.post(
+                reverse("courses:add_course_content", kwargs={"pk": self.course.pk}),
+                {
+                    "title": "Bad Lesson",
+                    "position": 1,
+                    "notes_file": bad_file,
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTemplateUsed(response, "courses/course_content_form.html")
+            self.assertContains(response, "Unsupported file extension")
+            self.assertFalse(CourseContent.objects.filter(course=self.course, title="Bad Lesson").exists())
+
+    def test_view_upload_rejects_oversized_file(self):
+        self.client.force_login(self.instructor_user)
+        with override_settings(MEDIA_ROOT=self.temp_media.name):
+            big_file = SimpleUploadedFile("oversized.pdf", b"x" * (11 * 1024 * 1024), content_type="application/pdf")
+            response = self.client.post(
+                reverse("courses:add_course_content", kwargs={"pk": self.course.pk}),
+                {
+                    "title": "Heavy Lesson",
+                    "position": 1,
+                    "notes_file": big_file,
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTemplateUsed(response, "courses/course_content_form.html")
+            self.assertContains(response, "10 MB or smaller")
+            self.assertFalse(CourseContent.objects.filter(course=self.course, title="Heavy Lesson").exists())
+

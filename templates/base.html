@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}CourseSphere | Online Learning & Teaching Platform{% endblock %}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+            --primary-border: #bfdbfe;
+            --accent: #0ea5e9;
+            --dark: #0f172a;
+            --dark-surface: #1e293b;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+            --border-light: #f1f5f9;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --success-border: #bbf7d0;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --warning-border: #fde68a;
+            --radius-sm: 0.375rem;
+            --radius-md: 0.625rem;
+            --radius-lg: 0.875rem;
+            --radius-xl: 1.25rem;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
+            --shadow-lg: 0 10px 25px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.04);
+            --shadow-xl: 0 20px 35px -5px rgb(15 23 42 / 0.1);
+            --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-body);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        a:hover {
+            color: var(--primary-hover);
+        }
+
+        /* Top Navigation Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+
+        .header-container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0.85rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+        }
+
+        .brand-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: -0.03em;
+        }
+
+        .brand-logo-badge {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.75rem;
+            list-style: none;
+        }
+
+        .nav-link {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: var(--transition);
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .cart-icon-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.6rem;
+            height: 2.6rem;
+            border-radius: var(--radius-md);
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 1.05rem;
+            border: 1px solid var(--primary-border);
+            transition: var(--transition);
+        }
+        .cart-icon-btn:hover {
+            background: #dbeafe;
+            color: var(--primary-hover);
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -6px;
+            background: var(--danger);
+            color: #ffffff;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.15rem 0.45rem;
+            border-radius: 999px;
+            box-shadow: 0 2px 4px rgba(220, 38, 38, 0.3);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.65rem 1.25rem;
+            border-radius: var(--radius-md);
+            font-size: 0.925rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: var(--transition);
+            text-decoration: none;
+            line-height: 1.4;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            border-color: var(--primary-hover);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+        .btn-secondary:hover {
+            background: var(--bg-body);
+            border-color: #cbd5e1;
+            color: var(--dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #ffffff;
+            border-color: var(--success);
+        }
+        .btn-success:hover {
+            background: #15803d;
+            color: #ffffff;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border-color: var(--primary-border);
+        }
+        .btn-outline:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #ffffff;
+            border-color: var(--danger);
+        }
+        .btn-danger:hover {
+            background: #b91c1c;
+            color: #ffffff;
+        }
+
+        .btn-sm {
+            padding: 0.45rem 0.85rem;
+            font-size: 0.85rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .btn-lg {
+            padding: 0.85rem 1.75rem;
+            font-size: 1.05rem;
+            border-radius: var(--radius-lg);
+        }
+
+        /* Role Badges */
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.3rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .role-badge.student {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+        .role-badge.instructor {
+            background: #fdf4ff;
+            color: #a21caf;
+            border: 1px solid #f5d0fe;
+        }
+        .role-badge.admin {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        /* Flash Messages */
+        .messages-container {
+            max-width: 1240px;
+            margin: 1.5rem auto 0;
+            padding: 0 1.5rem;
+        }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.9rem 1.25rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border: 1px solid transparent;
+            box-shadow: var(--shadow-sm);
+        }
+        .alert-success {
+            background: var(--success-bg);
+            color: #15803d;
+            border-color: var(--success-border);
+        }
+        .alert-error, .alert-danger {
+            background: var(--danger-bg);
+            color: #b91c1c;
+            border-color: var(--danger-border);
+        }
+        .alert-warning {
+            background: var(--warning-bg);
+            color: #b45309;
+            border-color: var(--warning-border);
+        }
+        .alert-info {
+            background: var(--primary-light);
+            color: #1d4ed8;
+            border-color: var(--primary-border);
+        }
+
+        /* Main Content Layout */
+        main.main-content {
+            flex: 1;
+            padding-bottom: 4rem;
+        }
+
+        .container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Footer */
+        .site-footer {
+            margin-top: auto;
+            background: #ffffff;
+            border-top: 1px solid var(--border-color);
+            padding: 3.5rem 0 2rem;
+            color: var(--text-muted);
+            font-size: 0.925rem;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-brand h4 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .footer-col h5 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--dark);
+            margin-bottom: 1.25rem;
+        }
+
+        .footer-col ul {
+            list-style: none;
+            display: grid;
+            gap: 0.65rem;
+        }
+
+        .footer-col a {
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+        .footer-col a:hover {
+            color: var(--primary);
+            padding-left: 4px;
+        }
+
+        .footer-bottom {
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.875rem;
+        }
+
+        /* Responsive Mobile Nav */
+        .mobile-menu-toggle {
+            display: none;
+            background: transparent;
+            border: 0;
+            font-size: 1.35rem;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        @media (max-width: 900px) {
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .mobile-menu-toggle {
+                display: block;
+            }
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: #ffffff;
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 1.5rem;
+                border-bottom: 1px solid var(--border-color);
+                box-shadow: var(--shadow-lg);
+            }
+            .nav-links.show {
+                display: flex;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            .header-container {
+                padding: 0.75rem 1rem;
+            }
+            .footer-bottom {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-container">
+            <a href="{% url 'home' %}" class="brand-link">
+                <span class="brand-logo-badge">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </span>
+                <span>CourseSphere</span>
+            </a>
+
+            <button class="mobile-menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <ul class="nav-links" id="navLinks">
+                {% if user.is_authenticated %}
+                    {% if current_user_role == "Student" %}
+                        <li>
+                            <a href="{% url 'courses:course_list' %}" class="nav-link">
+                                <i class="fa-solid fa-compass"></i> Explore Courses
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'accounts:dashboard' %}" class="nav-link">
+                                <i class="fa-solid fa-book-open"></i> My Learning
+                            </a>
+                        </li>
+                    {% elif current_user_role == "Instructor" %}
+                        <li>
+                            <a href="{% url 'courses:instructor_dashboard' %}" class="nav-link">
+                                <i class="fa-solid fa-chalkboard-user"></i> Instructor Hub
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'courses:add_course' %}" class="nav-link">
+                                <i class="fa-solid fa-plus-circle"></i> Add Course
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'accounts:dashboard' %}" class="nav-link">
+                                <i class="fa-solid fa-id-badge"></i> My Profile
+                            </a>
+                        </li>
+                    {% elif user.is_staff %}
+                        <li>
+                            <a href="{% url 'accounts:dashboard' %}" class="nav-link">
+                                <i class="fa-solid fa-gauge-high"></i> Admin Overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'accounts:admin_section' section='courses' %}" class="nav-link">
+                                <i class="fa-solid fa-layer-group"></i> Manage Courses
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'accounts:admin_section' section='students' %}" class="nav-link">
+                                <i class="fa-solid fa-user-graduate"></i> Students
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'accounts:admin_section' section='instructors' %}" class="nav-link">
+                                <i class="fa-solid fa-chalkboard-teacher"></i> Instructors
+                            </a>
+                        </li>
+                    {% endif %}
+                {% else %}
+                    <li>
+                        <a href="{% url 'courses:course_list' %}" class="nav-link">
+                            <i class="fa-solid fa-compass"></i> Explore Courses
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'accounts:register' role='instructor' %}" class="nav-link">
+                            <i class="fa-solid fa-chalkboard-user"></i> Teach on CourseSphere
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+
+            <div class="header-actions">
+                {% if user.is_authenticated %}
+                    {% if current_user_role == "Student" %}
+                        <a href="{% url 'courses:cart' %}" class="cart-icon-btn" title="View Cart">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                            {% if navbar_cart_count > 0 %}
+                                <span class="cart-badge">{{ navbar_cart_count }}</span>
+                            {% endif %}
+                        </a>
+                    {% endif %}
+
+                    {% if current_user_role %}
+                        <span class="role-badge {{ current_user_role|lower }}">{{ current_user_role }}</span>
+                    {% endif %}
+
+                    <form action="{% url 'accounts:logout' %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary btn-sm" title="Sign out">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                            <span>Logout</span>
+                        </button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-sm">Log in</a>
+                    <a href="{% url 'accounts:register' role='student' %}" class="btn btn-primary btn-sm">Get Started</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    {% if messages %}
+    <div class="messages-container" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+            <span>
+                {% if message.tags == 'success' %}
+                    <i class="fa-solid fa-circle-check" style="margin-right: 0.5rem;"></i>
+                {% elif message.tags == 'error' or message.tags == 'danger' %}
+                    <i class="fa-solid fa-triangle-exclamation" style="margin-right: 0.5rem;"></i>
+                {% else %}
+                    <i class="fa-solid fa-circle-info" style="margin-right: 0.5rem;"></i>
+                {% endif %}
+                {{ message }}
+            </span>
+            <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:inherit; cursor:pointer; font-size:1.1rem;">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <h4>
+                        <span class="brand-logo-badge" style="width:2rem; height:2rem; font-size:0.9rem;">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                        </span>
+                        CourseSphere
+                    </h4>
+                    <p style="margin-bottom: 1rem; max-width: 380px;">
+                        The modern learning and teaching ecosystem designed to connect passionate learners with top industry educators worldwide.
+                    </p>
+                    <div style="display: flex; gap: 0.75rem; font-size: 1.15rem; color: var(--text-muted);">
+                        <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+                        <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+                        <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h5>For Learners</h5>
+                    <ul>
+                        <li><a href="{% url 'courses:course_list' %}">Explore Course Catalog</a></li>
+                        <li><a href="{% url 'accounts:dashboard' %}">Student Dashboard</a></li>
+                        <li><a href="{% url 'courses:cart' %}">Cart &amp; Checkout</a></li>
+                        <li><a href="{% url 'accounts:register' role='student' %}">Create Student Account</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h5>For Instructors</h5>
+                    <ul>
+                        <li><a href="{% url 'courses:instructor_dashboard' %}">Instructor Hub</a></li>
+                        <li><a href="{% url 'courses:add_course' %}">Create New Course</a></li>
+                        <li><a href="{% url 'accounts:register' role='instructor' %}">Teach on CourseSphere</a></li>
+                        <li><a href="{% url 'accounts:dashboard' %}">Instructor Profile</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h5>Platform</h5>
+                    <ul>
+                        <li><a href="{% url 'home' %}">Home</a></li>
+                        <li><a href="{% url 'accounts:login' %}">Sign In</a></li>
+                        <li><a href="{% url 'accounts:forgot_password' %}">Reset Password</a></li>
+                        <li><a href="{% url 'admin:index' %}">Django Admin</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 CourseSphere Inc. All rights reserved. Built for exceptional e-learning experiences.</p>
+                <div style="display: flex; gap: 1.5rem;">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Support</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const menuToggle = document.getElementById('menuToggle');
+        const navLinks = document.getElementById('navLinks');
+        if (menuToggle && navLinks) {
+            menuToggle.addEventListener('click', () => {
+                navLinks.classList.toggle('show');
+            });
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

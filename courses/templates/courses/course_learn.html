@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} - Classroom | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .classroom-header {
+        background: #ffffff;
+        border-bottom: 1px solid var(--border-color);
+        padding: 1.25rem 0;
+        margin-bottom: 2rem;
+    }
+    .classroom-header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .classroom-title-area h1 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin: 0.25rem 0 0;
+    }
+    .classroom-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 2rem;
+        align-items: start;
+    }
+    .video-container {
+        position: relative;
+        padding-bottom: 56.25%; /* 16:9 */
+        height: 0;
+        overflow: hidden;
+        border-radius: var(--radius-lg);
+        background: #000;
+        box-shadow: var(--shadow-lg);
+        margin-bottom: 1.75rem;
+    }
+    .video-container iframe,
+    .video-container video {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    .lesson-body {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .lesson-meta-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.25rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .lesson-meta-bar h2 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--dark);
+    }
+    .lesson-text-content {
+        color: var(--text-main);
+        font-size: 1.05rem;
+        line-height: 1.8;
+        margin-bottom: 2rem;
+    }
+    .attachment-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.25rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--bg-body);
+        margin-top: 1.5rem;
+    }
+    .attachment-info {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+    .attachment-icon {
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: var(--radius-md);
+        background: var(--primary-light);
+        color: var(--primary);
+        display: grid;
+        place-items: center;
+        font-size: 1.25rem;
+    }
+    .lesson-navigation {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--border-light);
+    }
+    .sidebar-curriculum {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+        position: sticky;
+        top: 5.5rem;
+    }
+    .sidebar-header {
+        padding: 1.25rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .sidebar-header h3 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--dark);
+    }
+    .curriculum-list {
+        list-style: none;
+        max-height: calc(100vh - 12rem);
+        overflow-y: auto;
+    }
+    .curriculum-item-link {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--border-light);
+        color: var(--text-main);
+        text-decoration: none;
+        transition: var(--transition);
+        font-size: 0.925rem;
+    }
+    .curriculum-item-link:hover {
+        background: var(--bg-body);
+        color: var(--primary);
+    }
+    .curriculum-item-link.active {
+        background: var(--primary-light);
+        color: var(--primary-hover);
+        font-weight: 700;
+        border-left: 4px solid var(--primary);
+    }
+    .lesson-index-badge {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        background: var(--border-color);
+        color: var(--text-muted);
+        display: grid;
+        place-items: center;
+        font-size: 0.78rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .curriculum-item-link.active .lesson-index-badge {
+        background: var(--primary);
+        color: #ffffff;
+    }
+    @media (max-width: 900px) {
+        .classroom-layout {
+            grid-template-columns: 1fr;
+        }
+        .sidebar-curriculum {
+            position: static;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="classroom-header">
+    <div class="container">
+        <div class="classroom-header-content">
+            <div class="classroom-title-area">
+                <a href="{% url 'courses:course_detail' course.pk %}" style="font-size: 0.875rem; font-weight: 600;">
+                    <i class="fa-solid fa-arrow-left"></i> Course Overview
+                </a>
+                <h1>{{ course.title }}</h1>
+            </div>
+            <div>
+                {% if is_course_instructor %}
+                    <a href="{% url 'courses:add_course_content' course.pk %}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-plus"></i> Add Lesson
+                    </a>
+                {% endif %}
+                <span class="role-badge student" style="font-size: 0.82rem;">
+                    <i class="fa-solid fa-chalkboard-user"></i> Instructor: {{ course.instructor.name|default:"CourseSphere Faculty" }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    {% if contents %}
+    <div class="classroom-layout">
+        <!-- Main Lesson Player Area -->
+        <div class="lesson-main">
+            {% if current_content %}
+                {% if current_content.youtube_embed_url %}
+                    <div class="video-container">
+                        <iframe src="{{ current_content.youtube_embed_url }}" title="{{ current_content.title }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                {% elif current_content.video_url %}
+                    <div class="video-container" style="display:grid; place-items:center; background:#1e293b; color:#fff; text-align:center; padding:2rem;">
+                        <div>
+                            <i class="fa-solid fa-circle-play" style="font-size: 3.5rem; color: var(--accent); margin-bottom: 1rem;"></i>
+                            <h3 style="color:#fff; margin-bottom: 0.5rem;">External Video Lecture</h3>
+                            <p style="color:#cbd5e1; margin-bottom: 1.25rem;">This video is hosted externally.</p>
+                            <a href="{{ current_content.video_url }}" target="_blank" rel="noopener" class="btn btn-primary">
+                                Watch Video on External Provider <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="lesson-body">
+                    <div class="lesson-meta-bar">
+                        <h2>{{ current_content.title }}</h2>
+                        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+                            Lesson {{ current_content.position }}
+                        </span>
+                    </div>
+
+                    {% if current_content.content %}
+                        <div class="lesson-text-content">
+                            {{ current_content.content|linebreaks }}
+                        </div>
+                    {% endif %}
+
+                    {% if current_content.notes_file %}
+                        <div class="attachment-card">
+                            <div class="attachment-info">
+                                <div class="attachment-icon">
+                                    <i class="fa-solid fa-file-arrow-down"></i>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--dark); display: block;">Study Notes & Lecture Materials</strong>
+                                    <span style="font-size: 0.85rem; color: var(--text-muted);">{{ current_content.filename }}</span>
+                                </div>
+                            </div>
+                            <a href="{{ current_content.notes_file.url }}" download class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-download"></i> Download Resource
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    <div class="lesson-navigation">
+                        {% if prev_content %}
+                            <a href="{% url 'courses:course_learn_lesson' course.pk prev_content.pk %}" class="btn btn-secondary">
+                                <i class="fa-solid fa-chevron-left"></i> Previous Lesson
+                            </a>
+                        {% else %}
+                            <span></span>
+                        {% endif %}
+
+                        {% if next_content %}
+                            <a href="{% url 'courses:course_learn_lesson' course.pk next_content.pk %}" class="btn btn-primary">
+                                Next Lesson <i class="fa-solid fa-chevron-right"></i>
+                            </a>
+                        {% else %}
+                            <span class="btn btn-success" style="cursor: default;">
+                                <i class="fa-solid fa-circle-check"></i> Course Completed!
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar Curriculum -->
+        <aside class="sidebar-curriculum">
+            <div class="sidebar-header">
+                <h3>Course Curriculum</h3>
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+                    {{ contents|length }} Lesson{{ contents|length|pluralize }}
+                </span>
+            </div>
+            <ul class="curriculum-list">
+                {% for item in contents %}
+                    <li>
+                        <a href="{% url 'courses:course_learn_lesson' course.pk item.pk %}" class="curriculum-item-link {% if item.pk == current_content.pk %}active{% endif %}">
+                            <span class="lesson-index-badge">{{ forloop.counter }}</span>
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.title }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 0.5rem; margin-top: 0.2rem;">
+                                    {% if item.video_url %}
+                                        <span><i class="fa-solid fa-video"></i> Video</span>
+                                    {% endif %}
+                                    {% if item.notes_file %}
+                                        <span><i class="fa-solid fa-paperclip"></i> Notes</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% if item.pk == current_content.pk %}
+                                <i class="fa-solid fa-play" style="font-size: 0.75rem; color: var(--primary);"></i>
+                            {% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </aside>
+    </div>
+    {% else %}
+    <div style="background: #fff; border: 1px dashed var(--border-color); border-radius: var(--radius-lg); padding: 4rem 2rem; text-align: center; max-width: 650px; margin: 3rem auto;">
+        <i class="fa-solid fa-book-open" style="font-size: 3.5rem; color: var(--primary); margin-bottom: 1.5rem;"></i>
+        <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--dark); margin-bottom: 0.75rem;">Lessons Coming Soon</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.75rem; line-height: 1.6;">
+            The instructor hasn't added lessons to this course yet. Lessons, video lectures, and lecture notes will appear right here as soon as they are uploaded.
+        </p>
+        {% if is_course_instructor %}
+            <a href="{% url 'courses:add_course_content' course.pk %}" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Upload First Lesson Now
+            </a>
+        {% else %}
+            <a href="{% url 'courses:course_list' %}" class="btn btn-secondary">
+                Explore Other Courses
+            </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

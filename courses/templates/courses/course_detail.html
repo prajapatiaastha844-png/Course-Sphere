@@ -1,213 +1,300 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ course.title }} | CourseSphere</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: #f4f7fb;
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-hero {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #ffffff;
+        padding: 2.75rem 0 3rem;
+        margin-bottom: 2.5rem;
+    }
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #93c5fd;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1.25rem;
+        text-decoration: none;
+    }
+    .back-link:hover {
+        color: #bfdbfe;
+        text-decoration: underline;
+    }
+    .hero-category {
+        color: #60a5fa;
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+    .detail-hero h1 {
+        font-size: clamp(2rem, 4.5vw, 3rem);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.15;
+        margin-bottom: 1rem;
+    }
+    .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1.25rem;
+        color: #cbd5e1;
+        font-size: 0.95rem;
+    }
+    .detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.75fr);
+        gap: 2.5rem;
+        align-items: start;
+    }
+    .detail-panel {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 2rem;
+    }
+    .detail-panel h2 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .description {
+        color: var(--text-main);
+        font-size: 1.05rem;
+        line-height: 1.8;
+    }
+    .course-facts {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+        position: sticky;
+        top: 5.5rem;
+    }
+    .course-facts h2 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .facts-list {
+        display: grid;
+        gap: 1.2rem;
+        margin: 0;
+    }
+    .facts-list div {
+        display: grid;
+        gap: 0.25rem;
+    }
+    .facts-list dt {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .facts-list dd {
+        margin: 0;
+        font-weight: 600;
+        color: var(--dark);
+        font-size: 1.05rem;
+    }
+    .facts-list dd.price {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--primary);
+    }
+    .curriculum-list {
+        list-style: none;
+        display: grid;
+        gap: 0.75rem;
+    }
+    .curriculum-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        border: 1px solid var(--border-light);
+        border-radius: var(--radius-md);
+        background: var(--bg-body);
+    }
+    .curriculum-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+    .curriculum-number {
+        width: 1.85rem;
+        height: 1.85rem;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        display: grid;
+        place-items: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+    .btn-block {
+        width: 100%;
+        min-height: 3rem;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+    @media (max-width: 860px) {
+        .detail-grid {
+            grid-template-columns: 1fr;
         }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-        }
-        a {
-            color: #2457c5;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem max(1.25rem, calc((100% - 1100px) / 2));
-            background: #fff;
-            border-bottom: 1px solid #e3e9f2;
-        }
-        .header-links {
-            display: flex;
-            gap: 1.25rem;
-        }
-        main {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 3rem 1.25rem;
-        }
-        .back-link {
-            display: inline-block;
-            margin-bottom: 1.5rem;
-        }
-        .course-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(260px, 0.65fr);
-            align-items: start;
-            gap: 1.5rem;
-        }
-        .course-content,
         .course-facts {
-            padding: clamp(1.5rem, 4vw, 2.5rem);
-            border: 1px solid #e3e9f2;
-            border-radius: 1rem;
-            background: #fff;
-            box-shadow: 0 12px 32px rgb(23 32 51 / 5%);
+            position: static;
         }
-        .category {
-            color: #2457c5;
-            font-size: 0.8rem;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-        h1 {
-            margin: 0.6rem 0 1rem;
-            font-size: clamp(2rem, 5vw, 3rem);
-            letter-spacing: -0.04em;
-            line-height: 1.1;
-        }
-        .description {
-            margin: 0;
-            color: #526174;
-            font-size: 1.05rem;
-            line-height: 1.75;
-        }
-        .course-facts h2 {
-            margin: 0 0 1.25rem;
-            font-size: 1.25rem;
-        }
-        .facts-list {
-            display: grid;
-            gap: 1.1rem;
-            margin: 0;
-        }
-        .facts-list div {
-            display: grid;
-            gap: 0.3rem;
-        }
-        .facts-list dt {
-            color: #607087;
-            font-size: 0.82rem;
-        }
-        .facts-list dd {
-            margin: 0;
-            font-weight: 600;
-        }
-        .price {
-            color: #172033;
-            font-size: 1.35rem;
-        }
-        .cart-form {
-            margin-top: 1.5rem;
-        }
-        .cart-form button {
-            width: 100%;
-            min-height: 3rem;
-            padding: 0.7rem 1rem;
-            border: 0;
-            border-radius: 0.6rem;
-            background: #2457c5;
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 700;
-        }
-        @media (max-width: 700px) {
-            header {
-                padding-right: 1rem;
-                padding-left: 1rem;
-            }
-            .course-layout {
-                grid-template-columns: 1fr;
-            }
-            main {
-                padding-top: 2rem;
-            }
-        }
-        @media (max-width: 420px) {
-            .header-links {
-                gap: 0.75rem;
-            }
-        }
-    </style>
-</head>
-<body>
-    <header>
-        <strong>CourseSphere</strong>
-        <nav class="header-links" aria-label="Account navigation">
-            <a href="{% url 'courses:course_list' %}">Explore courses</a>
-            <a href="{% url 'courses:cart' %}">My cart</a>
-            <a href="{% url 'accounts:dashboard' %}">My account</a>
-        </nav>
-    </header>
-    <main>
-        {% if messages %}
-            <div class="messages" role="status" style="margin-bottom: 1.5rem; padding: 1rem; border-radius: 0.6rem; background: #e8f1ff; border: 1px solid #d5e1fb;">
-                {% for message in messages %}
-                    <p style="margin: 0; color: #172033; font-weight: 500;">{{ message }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-hero">
+    <div class="container">
         <a class="back-link" href="{% url 'courses:course_list' %}">← Back to courses</a>
-        <div class="course-layout">
-            <article class="course-content">
-                <span class="category">{{ course.category }}</span>
-                <h1>{{ course.title }}</h1>
-                <p class="description">{{ course.description|linebreaksbr }}</p>
+        <div class="hero-category category">{{ course.category }}</div>
+        <h1>{{ course.title }}</h1>
+        <div class="hero-meta">
+            <span><i class="fa-solid fa-graduation-cap"></i> {{ course.get_level_display }} Level</span>
+            <span><i class="fa-solid fa-chalkboard-user"></i> By {{ course.instructor.name|default:"CourseSphere Faculty" }}</span>
+            <span><i class="fa-solid fa-layer-group"></i> {{ contents.count }} Lesson{{ contents.count|pluralize }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="detail-grid">
+        <div class="main-detail-col">
+            <!-- About the Course -->
+            <article class="detail-panel course-content">
+                <h2>About this course</h2>
+                <div class="description">
+                    {{ course.description|linebreaksbr }}
+                </div>
             </article>
-            <aside class="course-facts" aria-labelledby="course-details-heading">
-                <h2 id="course-details-heading">Course details</h2>
-                <dl class="facts-list">
+
+            <!-- Course Syllabus / Curriculum -->
+            <section class="detail-panel">
+                <h2>Course Curriculum ({{ contents.count }} Lesson{{ contents.count|pluralize }})</h2>
+                {% if contents %}
+                    <ul class="curriculum-list">
+                        {% for content in contents %}
+                            <li class="curriculum-item">
+                                <div class="curriculum-title-wrap">
+                                    <span class="curriculum-number">{{ forloop.counter }}</span>
+                                    <strong style="color: var(--dark);">{{ content.title }}</strong>
+                                </div>
+                                <div style="display: flex; gap: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+                                    {% if content.video_url %}
+                                        <span title="Video Lesson"><i class="fa-solid fa-circle-play" style="color: var(--primary);"></i> Video</span>
+                                    {% endif %}
+                                    {% if content.notes_file %}
+                                        <span title="Downloadable Notes"><i class="fa-solid fa-file-arrow-down" style="color: var(--success);"></i> Notes</span>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+                        Curriculum lessons and lecture materials are being uploaded by the instructor.
+                    </p>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- Course Facts & Enrollment Actions Sidebar -->
+        <aside class="course-facts" aria-labelledby="course-details-heading">
+            <h2 id="course-details-heading">Course details</h2>
+            <dl class="facts-list">
+                <div>
+                    <dt>Level</dt>
+                    <dd>{{ course.get_level_display }}</dd>
+                </div>
+                <div>
+                    <dt>Instructor</dt>
+                    <dd>
+                        {% if course.instructor %}
+                            {{ course.instructor.name }}
+                        {% else %}
+                            Instructor to be announced
+                        {% endif %}
+                    </dd>
+                </div>
+                {% if course.instructor and course.instructor.specialization %}
                     <div>
-                        <dt>Level</dt>
-                        <dd>{{ course.get_level_display }}</dd>
+                        <dt>Instructor specialization</dt>
+                        <dd>{{ course.instructor.specialization }}</dd>
                     </div>
-                    <div>
-                        <dt>Instructor</dt>
-                        <dd>
-                            {% if course.instructor %}
-                                {{ course.instructor.name }}
-                            {% else %}
-                                Instructor to be announced
-                            {% endif %}
-                        </dd>
-                    </div>
-                    {% if course.instructor and course.instructor.specialization %}
-                        <div>
-                            <dt>Instructor specialization</dt>
-                            <dd>{{ course.instructor.specialization }}</dd>
+                {% endif %}
+                <div>
+                    <dt>Price</dt>
+                    <dd class="price">
+                        {% if course.price == 0 %}
+                            Free
+                        {% else %}
+                            {{ course.price|floatformat:2 }}
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+
+            <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-light);">
+                {% if is_enrolled %}
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        <div class="alert alert-success" style="margin-bottom: 0.5rem; font-size: 0.88rem;">
+                            <i class="fa-solid fa-circle-check"></i> You are enrolled in this course!
                         </div>
-                    {% endif %}
-                    <div>
-                        <dt>Price</dt>
-                        <dd class="price">{{ course.price|floatformat:2 }}</dd>
+                        <a href="{% url 'courses:course_learn' course.pk %}" class="btn btn-primary btn-block">
+                            <i class="fa-solid fa-play"></i> Go to Classroom &rarr;
+                        </a>
                     </div>
-                </dl>
-                {% if in_cart %}
-                    <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
-                        <a href="{% url 'courses:cart' %}" style="display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1rem; border-radius: 0.6rem; background: #2457c5; color: #fff; text-decoration: none; font-weight: 700;">View in cart &rarr;</a>
+                {% elif course.price == 0 %}
+                    <a href="{% url 'courses:enroll_free' course.pk %}" class="btn btn-success btn-block">
+                        <i class="fa-solid fa-bolt"></i> Enroll for Free Now
+                    </a>
+                {% elif in_cart %}
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        <a href="{% url 'courses:cart' %}" class="btn btn-primary btn-block">
+                            View in cart &rarr;
+                        </a>
                         <form method="post" action="{% url 'courses:remove_course_from_cart' course.pk %}" style="margin: 0;">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.path }}">
-                            <button type="submit" style="width: 100%; min-height: 2.75rem; padding: 0.65rem 1rem; border: 1px solid #cbd5e1; border-radius: 0.6rem; background: #fff; color: #a32626; cursor: pointer; font: inherit; font-weight: 700;">Remove from cart</button>
+                            <button type="submit" class="btn btn-secondary btn-block" style="color: var(--danger); border-color: var(--danger-border);">
+                                <i class="fa-solid fa-trash-can"></i> Remove from cart
+                            </button>
                         </form>
                     </div>
                 {% else %}
                     <form class="cart-form" method="post" action="{% url 'courses:add_to_cart' course.pk %}">
                         {% csrf_token %}
-                        <button type="submit">Add to cart</button>
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fa-solid fa-cart-shopping"></i> Add to cart
+                        </button>
                     </form>
                 {% endif %}
-            </aside>
-        </div>
-    </main>
-</body>
-</html>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

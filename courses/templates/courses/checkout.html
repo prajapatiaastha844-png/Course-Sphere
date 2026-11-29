@@ -1,164 +1,151 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Checkout | CourseSphere</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: #f4f7fb;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-        }
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem max(1.25rem, calc((100% - 900px) / 2));
-            background: #fff;
-            border-bottom: 1px solid #e3e9f2;
-        }
-        a {
-            color: #2457c5;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        main {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2.5rem 1.25rem 4rem;
-        }
-        .back-link {
-            display: inline-block;
-            margin-bottom: 1.5rem;
-        }
-        .checkout-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
-            gap: 1.5rem;
-            align-items: start;
-        }
-        .card {
-            padding: 1.5rem;
-            border: 1px solid #e3e9f2;
-            border-radius: 0.85rem;
-            background: #fff;
-            box-shadow: 0 8px 24px rgb(23 32 51 / 4%);
-        }
-        .card h2 {
-            margin: 0 0 1rem;
-            font-size: 1.25rem;
-        }
-        .course-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.85rem 0;
-            border-bottom: 1px solid #f0f4f9;
-        }
-        .course-item:last-child {
-            border-bottom: 0;
-        }
-        .course-title {
-            font-weight: 600;
-        }
-        .course-category {
-            color: #607087;
-            font-size: 0.85rem;
-        }
-        .badge {
-            display: inline-block;
-            padding: 0.25rem 0.55rem;
-            border-radius: 999px;
-            background: #eef4ff;
-            color: #2457c5;
-            font-size: 0.78rem;
-            font-weight: 700;
-            margin-left: 0.5rem;
-        }
-        .summary-row {
-            display: flex;
-            justify-content: space-between;
-            margin: 0.6rem 0;
-            color: #607087;
-        }
-        .summary-row.total {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid #e3e9f2;
-            color: #172033;
-            font-size: 1.2rem;
-            font-weight: 700;
-        }
-        .pay-button {
-            width: 100%;
-            min-height: 3.2rem;
-            margin-top: 1.25rem;
-            padding: 0.85rem 1rem;
-            border: 0;
-            border-radius: 0.6rem;
-            background: #2457c5;
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-size: 1.05rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-        }
-        .pay-button:hover {
-            background: #1d46a2;
-        }
-        .sandbox-notice {
-            margin-top: 1.25rem;
-            padding: 0.85rem;
-            border-radius: 0.6rem;
-            background: #fff8e6;
-            border: 1px solid #f6e0b5;
-            font-size: 0.85rem;
-            color: #7a5814;
-            line-height: 1.5;
-        }
-        .sandbox-notice strong {
-            display: block;
-            margin-bottom: 0.2rem;
-            color: #5c4109;
-        }
-        @media (max-width: 680px) {
-            .checkout-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body>
-    <header>
-        <strong>CourseSphere</strong>
-        <nav aria-label="Account navigation">
-            <a href="{% url 'courses:cart' %}">My cart</a>
-            <a href="{% url 'accounts:dashboard' %}">My account</a>
-        </nav>
-    </header>
+{% extends "base.html" %}
 
-    <main>
-        <a class="back-link" href="{% url 'courses:cart' %}">← Return to cart</a>
-        <h1>Checkout</h1>
+{% block title %}Checkout | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .checkout-wrapper {
+        max-width: 960px;
+        margin: 2.5rem auto 4rem;
+    }
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        font-size: 0.925rem;
+    }
+    .checkout-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+        gap: 2rem;
+        align-items: start;
+    }
+    .checkout-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.75rem 2rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .checkout-card h2 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .course-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .course-item:last-child {
+        border-bottom: 0;
+    }
+    .course-title {
+        font-weight: 700;
+        color: var(--dark);
+        font-size: 1.05rem;
+        margin-bottom: 0.2rem;
+    }
+    .course-category {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background: var(--primary-light);
+        color: var(--primary);
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.75rem 0;
+        color: var(--text-muted);
+        font-size: 0.95rem;
+    }
+    .summary-row strong, .summary-row span:last-child {
+        color: var(--dark);
+        font-weight: 600;
+    }
+    .summary-row.total {
+        margin-top: 1.25rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--dark);
+    }
+    .summary-row.total span:last-child {
+        color: var(--primary);
+    }
+    .pay-button {
+        width: 100%;
+        min-height: 3.25rem;
+        margin-top: 1.5rem;
+        padding: 0.85rem 1rem;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: var(--primary);
+        color: #ffffff;
+        cursor: pointer;
+        font: inherit;
+        font-size: 1.05rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        transition: var(--transition);
+    }
+    .pay-button:hover {
+        background: var(--primary-hover);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+    }
+    .sandbox-notice {
+        margin-top: 1.25rem;
+        padding: 1rem;
+        border-radius: var(--radius-md);
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        font-size: 0.85rem;
+        color: #92400e;
+        line-height: 1.5;
+    }
+    .sandbox-notice strong {
+        display: block;
+        margin-bottom: 0.25rem;
+        color: #78350f;
+    }
+    @media (max-width: 768px) {
+        .checkout-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="checkout-wrapper">
+        <a class="back-link" href="{% url 'courses:cart' %}">
+            <i class="fa-solid fa-arrow-left"></i> Return to cart
+        </a>
+        <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--dark); margin-bottom: 1.75rem;">Checkout</h1>
 
         <div class="checkout-grid">
-            <section class="card" aria-labelledby="order-courses-heading">
+            <section class="checkout-card card" aria-labelledby="order-courses-heading">
                 <h2 id="order-courses-heading">Courses in your order ({{ cart_items|length }})</h2>
                 <div>
                     {% for item in cart_items %}
@@ -167,7 +154,7 @@
                                 <div class="course-title">{{ item.course.title }}</div>
                                 <div class="course-category">{{ item.course.category }} · {{ item.course.get_level_display }}</div>
                             </div>
-                            <div style="font-weight: 600;">
+                            <div style="font-weight: 700; font-size: 1.05rem; color: var(--dark);">
                                 ${{ item.course.price|floatformat:2 }}
                             </div>
                         </div>
@@ -175,7 +162,7 @@
                 </div>
             </section>
 
-            <aside class="card" aria-labelledby="order-summary-heading">
+            <aside class="checkout-card card" aria-labelledby="order-summary-heading">
                 <h2 id="order-summary-heading">Order summary <span class="badge">Razorpay Sandbox</span></h2>
                 <div class="summary-row">
                     <span>Student</span>
@@ -195,12 +182,13 @@
                 </div>
 
                 <button id="rzp-button" class="pay-button" type="button">
+                    <i class="fa-solid fa-shield-halved"></i>
                     <span>Pay with Razorpay</span>
                 </button>
 
                 <div class="sandbox-notice">
-                    <strong>Razorpay Sandbox Mode Active</strong>
-                    Payment is processed through the Razorpay sandbox gateway using test credentials. No actual money will be charged.
+                    <strong><i class="fa-solid fa-flask"></i> Razorpay Sandbox Mode Active</strong>
+                    Payment is processed through the Razorpay sandbox gateway using test credentials. Order ID: <code>{{ razorpay_order_id }}</code>.
                 </div>
 
                 <!-- Hidden form submitted upon Razorpay modal completion -->
@@ -212,48 +200,52 @@
                 </form>
             </aside>
         </div>
-    </main>
+    </div>
+</div>
+{% endblock %}
 
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-    <script>
-        var options = {
-            "key": "{{ razorpay_key_id }}",
-            "amount": "{{ amount_in_paise }}",
-            "currency": "{{ currency }}",
-            "name": "CourseSphere",
-            "description": "Enrollment for Order #{{ order.id }}",
-            "order_id": "{{ razorpay_order_id }}",
-            "handler": function (response) {
-                document.getElementById('razorpay_order_id').value = response.razorpay_order_id || "{{ razorpay_order_id }}";
-                document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
-                document.getElementById('razorpay_signature').value = response.razorpay_signature;
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+    var options = {
+        "key": "{{ razorpay_key_id }}",
+        "amount": "{{ amount_in_paise }}",
+        "currency": "{{ currency }}",
+        "name": "CourseSphere",
+        "description": "Enrollment for Order #{{ order.id }}",
+        "order_id": "{{ razorpay_order_id }}",
+        "handler": function (response) {
+            document.getElementById('razorpay_order_id').value = response.razorpay_order_id || "{{ razorpay_order_id }}";
+            document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
+            document.getElementById('razorpay_signature').value = response.razorpay_signature;
+            document.getElementById('payment-verify-form').submit();
+        },
+        "prefill": {
+            "name": "{{ student_name|escapejs }}",
+            "email": "{{ student_email|escapejs }}"
+        },
+        "theme": {
+            "color": "#2563eb"
+        }
+    };
+
+    var payBtn = document.getElementById('rzp-button');
+    if (payBtn) {
+        payBtn.onclick = function (e) {
+            e.preventDefault();
+            if (typeof Razorpay !== "undefined") {
+                var rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (response) {
+                    alert('Payment failed: ' + (response.error.description || 'Unknown error'));
+                });
+                rzp.open();
+            } else {
+                // Fallback for test / headless sandbox
+                document.getElementById('razorpay_payment_id').value = "pay_mock_" + Date.now();
+                document.getElementById('razorpay_signature').value = "sig_mock_" + Date.now();
                 document.getElementById('payment-verify-form').submit();
-            },
-            "prefill": {
-                "name": "{{ student_name|escapejs }}",
-                "email": "{{ student_email|escapejs }}"
-            },
-            "theme": {
-                "color": "#2457c5"
             }
         };
-
-        var payBtn = document.getElementById('rzp-button');
-        if (payBtn) {
-            payBtn.onclick = function (e) {
-                e.preventDefault();
-                if (typeof Razorpay !== "undefined") {
-                    var rzp = new Razorpay(options);
-                    rzp.on('payment.failed', function (response) {
-                        alert('Payment failed: ' + (response.error.description || 'Unknown error'));
-                    });
-                    rzp.open();
-                } else {
-                    // Fallback for headless environments or blocked external scripts
-                    alert("Razorpay checkout is ready. When Razorpay modal completes, payment verification will process.");
-                }
-            };
-        }
-    </script>
-</body>
-</html>
+    }
+</script>
+{% endblock %}

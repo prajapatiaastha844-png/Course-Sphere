@@ -1,155 +1,166 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My cart | CourseSphere</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: #f4f7fb;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-        }
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem max(1.25rem, calc((100% - 900px) / 2));
-            background: #fff;
-            border-bottom: 1px solid #e3e9f2;
-        }
-        a {
-            color: #2457c5;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        main {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 3rem 1.25rem;
-        }
-        .messages {
-            margin-bottom: 1.5rem;
-            padding: 1rem;
-            border-radius: 0.6rem;
-            background: #e8f1ff;
-        }
+{% extends "base.html" %}
+
+{% block title %}My Cart | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cart-wrapper {
+        max-width: 860px;
+        margin: 3rem auto 4rem;
+    }
+    .cart-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .cart-header h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin: 0;
+    }
+    .cart-item {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        transition: var(--transition);
+    }
+    .cart-item:hover {
+        border-color: var(--primary-border);
+    }
+    .cart-item h2 {
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin: 0 0 0.35rem;
+    }
+    .cart-item h2 a {
+        color: var(--dark);
+    }
+    .cart-item h2 a:hover {
+        color: var(--primary);
+    }
+    .cart-item p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    .cart-item button {
+        padding: 0.55rem 0.95rem;
+        border: 1px solid var(--danger-border);
+        border-radius: var(--radius-sm);
+        background: #ffffff;
+        color: var(--danger);
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 700;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .cart-item button:hover {
+        background: var(--danger-bg);
+    }
+    .cart-summary {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.75rem 2rem;
+        margin-top: 2rem;
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+    .cart-summary h3 {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin: 0.25rem 0 0;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: #ffffff;
+        border: 1px dashed var(--border-color);
+        border-radius: var(--radius-lg);
+        color: var(--text-muted);
+    }
+    @media (max-width: 600px) {
         .cart-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            margin-bottom: 1rem;
-            padding: 1.25rem;
-            border: 1px solid #e3e9f2;
-            border-radius: 0.8rem;
-            background: #fff;
-        }
-        .cart-item h2 {
-            margin: 0 0 0.5rem;
-            font-size: 1.1rem;
-        }
-        .cart-item p {
-            margin: 0;
-            color: #607087;
-        }
-        button {
-            padding: 0.65rem 0.9rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 0.55rem;
-            background: #fff;
-            color: #a32626;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 700;
-        }
-        .empty-state {
-            padding: 2rem;
-            border: 1px dashed #b9c5d6;
-            border-radius: 0.8rem;
-            background: #fff;
-            color: #607087;
-            text-align: center;
+            flex-direction: column;
+            align-items: flex-start;
         }
         .cart-summary {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 1.5rem;
-            padding: 1.25rem;
-            border-radius: 0.8rem;
-            background: #fff;
-            border: 1px solid #e3e9f2;
+            flex-direction: column;
+            align-items: stretch;
+            text-align: center;
         }
-        .cart-summary h3 {
-            margin: 0;
-            font-size: 1.25rem;
-            color: #172033;
-        }
-        @media (max-width: 520px) {
-            .cart-item {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-        }
-    </style>
-</head>
-<body>
-    <header>
-        <strong>CourseSphere</strong>
-        <nav aria-label="Account navigation">
-            <a href="{% url 'courses:course_list' %}">Explore courses</a>
-            <a href="{% url 'accounts:dashboard' %}">My account</a>
-        </nav>
-    </header>
-    <main>
-        <h1>My cart</h1>
-        {% if messages %}
-            <div class="messages" role="status">
-                {% for message in messages %}
-                    <p>{{ message }}</p>
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="cart-wrapper">
+        <div class="cart-header">
+            <h1>My cart</h1>
+            <a href="{% url 'courses:course_list' %}" style="font-weight: 600; font-size: 0.95rem;">
+                <i class="fa-solid fa-arrow-left"></i> Continue Shopping
+            </a>
+        </div>
+
+        {% if cart_items %}
+            <div class="cart-list">
+                {% for item in cart_items %}
+                    <article class="cart-item">
+                        <div>
+                            <h2><a href="{% url 'courses:course_detail' item.course.pk %}">{{ item.course.title }}</a></h2>
+                            <p>{{ item.course.category }} · Quantity: {{ item.quantity }} · Price: {{ item.course.price|floatformat:2 }}</p>
+                        </div>
+                        <form method="post" action="{% url 'courses:remove_from_cart' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">
+                                <i class="fa-solid fa-trash-can"></i> Remove
+                            </button>
+                        </form>
+                    </article>
                 {% endfor %}
             </div>
-        {% endif %}
-        {% if cart_items %}
-            {% for item in cart_items %}
-                <article class="cart-item">
-                    <div>
-                        <h2><a href="{% url 'courses:course_detail' item.course.pk %}">{{ item.course.title }}</a></h2>
-                        <p>{{ item.course.category }} · Quantity: {{ item.quantity }} · Price: {{ item.course.price|floatformat:2 }}</p>
-                    </div>
-                    <form method="post" action="{% url 'courses:remove_from_cart' item.pk %}">
-                        {% csrf_token %}
-                        <button type="submit">Remove</button>
-                    </form>
-                </article>
-            {% endfor %}
+
             <div class="cart-summary">
                 <div>
-                    <span>Total Items: {{ cart_items|length }}</span>
+                    <span style="color: var(--text-muted); font-size: 0.95rem;">Total Items: {{ cart_items|length }}</span>
                     <h3>Total: ${{ total_price|floatformat:2 }}</h3>
                 </div>
-                <a href="{% url 'courses:checkout' %}" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem 1.5rem; border-radius: 0.6rem; background: #2457c5; color: #fff; text-decoration: none; font-weight: 700; font-size: 1rem;">
+                <a href="{% url 'courses:checkout' %}" class="btn btn-primary btn-lg">
                     Proceed to Checkout &rarr;
                 </a>
             </div>
         {% else %}
             <div class="empty-state">
-                <p>Your cart is empty.</p>
-                <a href="{% url 'courses:course_list' %}">Explore courses</a>
+                <i class="fa-solid fa-cart-shopping" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                <p style="font-size: 1.15rem; color: var(--dark); font-weight: 700; margin-bottom: 0.5rem;">Your cart is empty.</p>
+                <p style="margin-bottom: 1.75rem;">Discover thousands of online courses taught by world-class educators.</p>
+                <a href="{% url 'courses:course_list' %}" class="btn btn-primary">
+                    Explore courses
+                </a>
             </div>
         {% endif %}
-    </main>
-</body>
-</html>
+    </div>
+</div>
+{% endblock %}
+

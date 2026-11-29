@@ -1,198 +1,151 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Payment Successful | CourseSphere</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: #f4f7fb;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-        }
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem max(1.25rem, calc((100% - 800px) / 2));
-            background: #fff;
-            border-bottom: 1px solid #e3e9f2;
-        }
-        a {
-            color: #2457c5;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        main {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 3rem 1.25rem;
-        }
-        .success-card {
-            padding: 2.5rem;
-            border: 1px solid #c9e9d6;
-            border-radius: 1rem;
-            background: #fff;
-            box-shadow: 0 12px 32px rgb(23 32 51 / 5%);
-            text-align: center;
-        }
-        .success-icon {
-            display: inline-grid;
-            width: 4rem;
-            height: 4rem;
-            place-items: center;
-            border-radius: 50%;
-            background: #e6f7ef;
-            color: #0e8544;
-            font-size: 2rem;
-            margin-bottom: 1rem;
-        }
-        h1 {
-            margin: 0.5rem 0;
-            font-size: 1.8rem;
-            color: #125633;
-        }
-        .subtitle {
-            color: #607087;
-            margin-bottom: 2rem;
-        }
-        .receipt-details {
-            max-width: 500px;
-            margin: 0 auto 2rem;
-            padding: 1.25rem;
-            border-radius: 0.75rem;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            text-align: left;
-        }
-        .receipt-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 0.5rem 0;
-            font-size: 0.95rem;
-        }
-        .receipt-row dt {
-            color: #607087;
-        }
-        .receipt-row dd {
-            margin: 0;
-            font-weight: 600;
-        }
-        .enrolled-courses {
-            text-align: left;
-            margin: 2rem 0;
-        }
-        .enrolled-courses h2 {
-            font-size: 1.2rem;
-            margin-bottom: 0.75rem;
-        }
-        .course-chip {
-            display: block;
-            padding: 0.85rem 1rem;
-            margin-bottom: 0.5rem;
-            background: #fff;
-            border: 1px solid #e3e9f2;
-            border-radius: 0.6rem;
-            font-weight: 600;
-        }
-        .actions {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-            margin-top: 2rem;
-        }
-        .btn-primary {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.75rem 1.25rem;
-            border-radius: 0.6rem;
-            background: #2457c5;
-            color: #fff;
-            font-weight: 700;
-        }
-        .btn-primary:hover {
-            background: #1d46a2;
-            text-decoration: none;
-        }
-        .btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.75rem 1.25rem;
-            border-radius: 0.6rem;
-            border: 1px solid #cbd5e1;
-            background: #fff;
-            color: #33425a;
-            font-weight: 700;
-        }
-        .btn-secondary:hover {
-            background: #f1f5f9;
-            text-decoration: none;
-        }
-    </style>
-</head>
-<body>
-    <header>
-        <strong>CourseSphere</strong>
-        <nav aria-label="Account navigation">
-            <a href="{% url 'courses:course_list' %}">Explore courses</a>
-            <a href="{% url 'accounts:dashboard' %}">My account</a>
-        </nav>
-    </header>
+{% extends "base.html" %}
 
-    <main>
-        <div class="success-card">
-            <div class="success-icon">&#10003;</div>
-            <h1>Payment Successful!</h1>
-            <p class="subtitle">Thank you for enrolling in CourseSphere. Your order has been placed successfully.</p>
+{% block title %}Payment Successful | CourseSphere{% endblock %}
 
-            <dl class="receipt-details">
+{% block extra_css %}
+<style>
+    .order-success-card {
+        max-width: 720px;
+        margin: 3.5rem auto 4rem;
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 3rem 2.5rem;
+        box-shadow: var(--shadow-sm);
+        text-align: center;
+    }
+    .success-icon-badge {
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 50%;
+        background: var(--success-bg);
+        color: var(--success);
+        display: grid;
+        place-items: center;
+        font-size: 2.2rem;
+        margin: 0 auto 1.5rem;
+        border: 2px solid var(--success-border);
+    }
+    .order-success-card h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin-bottom: 0.5rem;
+    }
+    .subtitle {
+        color: var(--text-muted);
+        font-size: 1.05rem;
+        margin-bottom: 2rem;
+    }
+    .receipt-box {
+        background: var(--bg-body);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 1.5rem;
+        margin: 0 auto 2rem;
+        text-align: left;
+    }
+    .receipt-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.55rem 0;
+        font-size: 0.95rem;
+        border-bottom: 1px dashed var(--border-color);
+    }
+    .receipt-row:last-child {
+        border-bottom: 0;
+    }
+    .receipt-row dt {
+        color: var(--text-muted);
+    }
+    .receipt-row dd {
+        margin: 0;
+        font-weight: 700;
+        color: var(--dark);
+    }
+    .enrolled-courses-list {
+        text-align: left;
+        margin-bottom: 2.5rem;
+    }
+    .enrolled-courses-list h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 1rem;
+    }
+    .course-chip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        margin-bottom: 0.75rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .chip-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="order-success-card">
+        <div class="success-icon-badge">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <h1>Payment Successful!</h1>
+        <p class="subtitle">Thank you for your order. Your enrollment is confirmed and your learning journey begins now!</p>
+
+        <div class="receipt-box">
+            <dl style="margin: 0;">
                 <div class="receipt-row">
                     <dt>Order ID</dt>
-                    <dd>#{{ order.id }}</dd>
+                    <dd>#{{ order.pk }}</dd>
                 </div>
                 <div class="receipt-row">
-                    <dt>Razorpay Order ID</dt>
-                    <dd>{{ order.razorpay_order_id }}</dd>
-                </div>
-                <div class="receipt-row">
-                    <dt>Razorpay Payment ID</dt>
-                    <dd>{{ order.razorpay_payment_id|default:"rzp_sandbox_verified" }}</dd>
+                    <dt>Payment ID</dt>
+                    <dd>{{ order.razorpay_payment_id|default:"Test Payment" }}</dd>
                 </div>
                 <div class="receipt-row">
                     <dt>Amount Paid</dt>
-                    <dd>${{ order.total_amount|floatformat:2 }} {{ order.currency }}</dd>
+                    <dd style="color: var(--success);">{{ order.currency }} {{ order.total_amount }}</dd>
                 </div>
                 <div class="receipt-row">
                     <dt>Status</dt>
-                    <dd style="color: #0e8544;">{{ order.get_status_display }}</dd>
+                    <dd><span class="role-badge student" style="font-size: 0.72rem;">{{ order.get_status_display }}</span></dd>
                 </div>
             </dl>
-
-            <section class="enrolled-courses">
-                <h2>Enrolled Courses</h2>
-                {% for course in order.courses.all %}
-                    <div class="course-chip">
-                        {{ course.title }} · <span style="color: #607087; font-weight: normal;">{{ course.category }}</span>
-                    </div>
-                {% endfor %}
-            </section>
-
-            <div class="actions">
-                <a class="btn-primary" href="{% url 'accounts:dashboard' %}">Go to dashboard</a>
-                <a class="btn-secondary" href="{% url 'courses:course_list' %}">Explore more courses</a>
-            </div>
         </div>
-    </main>
-</body>
-</html>
+
+        <div class="enrolled-courses-list">
+            <h2>Your Enrolled Courses ({{ order.courses.count }})</h2>
+            {% for course in order.courses.all %}
+                <div class="course-chip">
+                    <div>
+                        <strong style="color: var(--dark); font-size: 1.05rem; display: block;">{{ course.title }}</strong>
+                        <span style="color: var(--text-muted); font-size: 0.85rem;">{{ course.category }} · {{ course.get_level_display }}</span>
+                    </div>
+                    <a href="{% url 'courses:course_learn' course.pk %}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-play"></i> Start Learning
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="chip-actions">
+            <a href="{% url 'accounts:dashboard' %}" class="btn btn-primary btn-lg">
+                <i class="fa-solid fa-book-open"></i> Go to My Dashboard
+            </a>
+            <a href="{% url 'courses:course_list' %}" class="btn btn-secondary btn-lg">
+                Explore More Courses
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

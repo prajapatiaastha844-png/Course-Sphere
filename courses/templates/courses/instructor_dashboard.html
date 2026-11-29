@@ -1,131 +1,290 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Instructor Dashboard | CourseSphere</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 2rem;
-            color: #172033;
-            background: #f4f7fb;
-            font-family: Arial, sans-serif;
-        }
-        main {
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background: #fff;
-        }
-        th, td {
-            padding: 0.8rem;
-            border-bottom: 1px solid #e3e9f2;
-            text-align: left;
-        }
-        .btn {
-            display: inline-block;
-            margin-right: 0.4rem;
-            padding: 0.55rem 0.8rem;
-            border-radius: 0.4rem;
-            color: #fff;
-            background: #2457c5;
-            text-decoration: none;
-        }
-        .btn-success {
-            margin-top: 1rem;
-            background: #16834a;
-        }
-        .messages {
-            display: grid;
-            gap: 0.65rem;
-            margin-bottom: 1.25rem;
-        }
-        .message {
-            margin: 0;
-            padding: 0.8rem 1rem;
-            border-radius: 0.4rem;
-            border: 1px solid #b7d7c3;
-            background: #eaf7ef;
-            color: #11643b;
-        }
-        .message.error {
-            border-color: #fecaca;
-            background: #fee2e2;
-            color: #991b1b;
-        }
-        .message.warning, .message.info {
-            border-color: #bfdbfe;
-            background: #eff6ff;
-            color: #1e40af;
-        }
-        @media (max-width: 700px) {
-            body {
-                padding: 1rem;
-            }
-            table {
-                font-size: 0.85rem;
-            }
-            th, td {
-                padding: 0.5rem;
-            }
-        }
-    </style>
-</head>
-<body>
-<main>
-    <h1>Instructor Dashboard</h1>
+{% extends "base.html" %}
 
-    {% if messages %}
-    <div class="messages" role="status" aria-live="polite">
-        {% for message in messages %}
-        <p class="message {{ message.tags }}">{{ message }}</p>
-        {% endfor %}
+{% block title %}Instructor Dashboard | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hub-hero {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #ffffff;
+        padding: 2.75rem 0;
+        margin-bottom: 2rem;
+    }
+    .hub-hero-inner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+    .hub-hero h1 {
+        font-size: clamp(1.8rem, 4vw, 2.4rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin-bottom: 0.35rem;
+    }
+    .stat-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2.5rem;
+    }
+    .stat-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+    }
+    .stat-icon {
+        width: 3.25rem;
+        height: 3.25rem;
+        border-radius: var(--radius-md);
+        display: grid;
+        place-items: center;
+        font-size: 1.4rem;
+    }
+    .stat-icon.courses { background: #eff6ff; color: #2563eb; }
+    .stat-icon.published { background: #f0fdf4; color: #16a34a; }
+    .stat-icon.students { background: #faf5ff; color: #9333ea; }
+    .stat-val {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--dark);
+        line-height: 1.2;
+    }
+    .stat-label {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+    .panel-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.75rem;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 2rem;
+    }
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .panel-header h2 {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--dark);
+    }
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+    }
+    table.data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+    table.data-table th {
+        background: var(--bg-body);
+        color: var(--text-muted);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.78rem;
+        letter-spacing: 0.05em;
+        padding: 0.85rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border-color);
+    }
+    table.data-table td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-light);
+        vertical-align: middle;
+    }
+    table.data-table tr:hover {
+        background-color: #f8fafc;
+    }
+    .course-title-cell strong {
+        display: block;
+        color: var(--dark);
+        font-size: 1rem;
+    }
+    .course-title-cell span {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+    }
+    .action-btns {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+    }
+    .lessons-sublist {
+        background: #f8fafc;
+        border-radius: var(--radius-md);
+        padding: 0.75rem 1rem;
+        margin-top: 0.75rem;
+        font-size: 0.85rem;
+        border: 1px solid var(--border-light);
+    }
+    .lesson-subitem {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.35rem 0;
+        border-bottom: 1px dashed #e2e8f0;
+    }
+    .lesson-subitem:last-child {
+        border-bottom: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hub-hero">
+    <div class="container">
+        <div class="hub-hero-inner">
+            <div>
+                <h1>Instructor Dashboard</h1>
+                <p style="color: #cbd5e1; font-size: 1rem; margin: 0;">
+                    Welcome, {{ instructor.name }} ({{ instructor.email }})
+                </p>
+                <span class="role-badge instructor" style="margin-top: 0.75rem;">
+                    <i class="fa-solid fa-graduation-cap"></i> Specialization: {{ instructor.specialization }}
+                </span>
+            </div>
+            <div>
+                <a href="{% url 'courses:add_course' %}" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-plus-circle"></i> Add New Course
+                </a>
+            </div>
+        </div>
     </div>
-    {% endif %}
+</div>
 
-    <p>Welcome, {{ instructor.name }} ({{ instructor.email }})</p>
+<div class="container">
+    <!-- Stat Cards -->
+    <div class="stat-cards-grid">
+        <div class="stat-card">
+            <div class="stat-icon courses"><i class="fa-solid fa-layer-group"></i></div>
+            <div>
+                <div class="stat-val">{{ total_courses }}</div>
+                <div class="stat-label">Total Courses</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon published"><i class="fa-solid fa-circle-check"></i></div>
+            <div>
+                <div class="stat-val">{{ published_courses }}</div>
+                <div class="stat-label">Published Courses</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon students"><i class="fa-solid fa-users"></i></div>
+            <div>
+                <div class="stat-val">{{ total_enrollments }}</div>
+                <div class="stat-label">Total Enrollments</div>
+            </div>
+        </div>
+    </div>
 
-    <h2>Your Courses</h2>
-    {% if courses %}
-    <table>
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Level</th>
-                <th>Price</th>
-                <th>Enrolled Students</th>
-                <th>Published</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for course in courses %}
-            <tr>
-                <td>{{ course.title }}</td>
-                <td>{{ course.category }}</td>
-                <td>{{ course.get_level_display }}</td>
-                <td>₹{{ course.price }}</td>
-                <td>{{ course.enrollments.count }}</td>
-                <td>{% if course.is_published %}Yes{% else %}No{% endif %}</td>
-                <td>
-                    <a href="{% url 'courses:add_course_content' pk=course.pk %}" class="btn">Add Content</a>
-                    <a href="{% url 'courses:edit_course' pk=course.pk %}" class="btn">Edit</a>
-                    <a href="{% url 'courses:delete_course' pk=course.pk %}" class="btn">Delete</a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p>You haven't created any courses yet.</p>
-    {% endif %}
+    <!-- Courses Management Table Panel -->
+    <div class="panel-card">
+        <div class="panel-header">
+            <h2>Your Courses</h2>
+            <a href="{% url 'courses:add_course' %}" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-plus"></i> Add New Course
+            </a>
+        </div>
 
-    <a href="{% url 'courses:add_course' %}" class="btn btn-success">Add New Course</a>
-</main>
-</body>
-</html>
+        {% if courses %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Level</th>
+                        <th>Price</th>
+                        <th>Enrolled Students</th>
+                        <th>Published</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in courses %}
+                    <tr>
+                        <td class="course-title-cell">
+                            <strong>{{ course.title }}</strong>
+                            <span>Created {{ course.created_at|date:"M j, Y" }} · {{ course.contents.count }} Lesson{{ course.contents.count|pluralize }}</span>
+                            
+                            {% if course.contents.exists %}
+                            <details style="margin-top: 0.4rem; font-size: 0.82rem; cursor: pointer;">
+                                <summary style="color: var(--primary); font-weight: 600;">View Lessons ({{ course.contents.count }})</summary>
+                                <div class="lessons-sublist">
+                                    {% for content in course.contents.all %}
+                                        <div class="lesson-subitem">
+                                            <span>Lesson {{ content.position }}: {{ content.title }}</span>
+                                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                                <a href="{% url 'courses:edit_course_content' course.pk content.pk %}" style="font-size: 0.8rem; color: var(--primary);">Edit</a>
+                                                <form method="post" action="{% url 'courses:delete_course_content' course.pk content.pk %}" style="display:inline;" onsubmit="return confirm('Delete lesson \'{{ content.title }}\'?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:0.8rem; padding:0;">Delete</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                            {% endif %}
+                        </td>
+                        <td><span class="role-badge student" style="font-size: 0.75rem;">{{ course.category }}</span></td>
+                        <td>{{ course.get_level_display }}</td>
+                        <td><strong>₹{{ course.price }}</strong></td>
+                        <td>
+                            <span style="font-weight: 700; color: var(--primary);">{{ course.enrollments.count }}</span> learners
+                        </td>
+                        <td>
+                            {% if course.is_published %}
+                                <span class="role-badge student" style="color: #15803d; background: #dcfce7; border-color: #bbf7d0;">Yes</span>
+                            {% else %}
+                                <span class="role-badge admin" style="color: #b45309; background: #fef3c7; border-color: #fde68a;">No</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <a href="{% url 'courses:manage_course_contents' pk=course.pk %}" class="btn btn-primary btn-sm" title="List and Manage Course Contents">
+                                    <i class="fa-solid fa-list-check"></i> Contents ({{ course.contents.count }})
+                                </a>
+                                <a href="{% url 'courses:add_course_content' pk=course.pk %}" class="btn btn-outline btn-sm">Add Content</a>
+                                <a href="{% url 'courses:course_learn' pk=course.pk %}" class="btn btn-secondary btn-sm" title="Open Classroom Player">
+                                    <i class="fa-solid fa-play"></i>
+                                </a>
+                                <a href="{% url 'courses:edit_course' pk=course.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                                <a href="{% url 'courses:delete_course' pk=course.pk %}" class="btn btn-danger btn-sm" style="background: transparent; color: var(--danger); border-color: var(--danger-border);">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem 1.5rem; background: var(--bg-body); border-radius: var(--radius-md);">
+            <i class="fa-solid fa-book" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+            <h3 style="color: var(--dark); margin-bottom: 0.5rem;">You haven't created any courses yet.</h3>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Ready to share your knowledge? Create your first course now.</p>
+            <a href="{% url 'courses:add_course' %}" class="btn btn-success">Add New Course</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

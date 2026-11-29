@@ -15,7 +15,7 @@ import razorpay
 from accounts.models import Student, Enrollment, Instructor
 
 from .forms import CourseContentForm, CourseForm
-from .models import Cart, Course, Order
+from .models import Cart, Course, CourseContent, Order
 from .razorpay_client import get_razorpay_client
 
 
@@ -150,6 +150,9 @@ def add_course_content(request, pk):
             course_content.course = course
             course_content.save()
             messages.success(request, f"Content '{course_content.title}' was added to '{course.title}'.")
+            next_url = request.POST.get("next") or request.GET.get("next")
+            if next_url and next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
             return redirect("courses:instructor_dashboard")
         messages.error(request, "Could not add course content. Please correct the errors below.")
     else:
@@ -217,10 +220,17 @@ def course_detail(request, pk):
         is_published=True,
     )
     in_cart = Cart.objects.filter(student=student, course=course).exists()
+    is_enrolled = Enrollment.objects.filter(student=student, course=course).exists()
+    contents = course.contents.all().order_by("position", "id")
     return render(
         request,
         "courses/course_detail.html",
-        {"course": course, "in_cart": in_cart},
+        {
+            "course": course,
+            "in_cart": in_cart,
+            "is_enrolled": is_enrolled,
+            "contents": contents,
+        },
     )
 
 
@@ -406,3 +416,135 @@ def order_success(request, pk):
         "courses/order_success.html",
         {"order": order},
     )
+
+
+@login_required(login_url="accounts:login")
+def course_learn(request, pk, content_id=None):
+    course = get_object_or_404(
+        Course.objects.select_related("instructor"),
+        pk=pk,
+    )
+    # Check authorization: Enrolled student, or course instructor, or staff
+    student = Student.objects.filter(user=request.user).first()
+    is_enrolled = student and Enrollment.objects.filter(student=student, course=course).exists()
+    is_course_instructor = course.instructor and course.instructor.user == request.user
+
+    if not (is_enrolled or is_course_instructor or request.user.is_staff):
+        messages.error(request, "You must be enrolled in this course to access the classroom lessons.")
+        return redirect("courses:course_detail", pk=pk)
+
+    contents = list(course.contents.all().order_by("position", "id"))
+    current_content = None
+    prev_content = None
+    next_content = None
+
+    if contents:
+        if content_id:
+            for idx, item in enumerate(contents):
+                if item.pk == content_id:
+                    current_content = item
+                    if idx > 0:
+                        prev_content = contents[idx - 1]
+                    if idx < len(contents) - 1:
+                        next_content = contents[idx + 1]
+                    break
+        if not current_content:
+            current_content = contents[0]
+            if len(contents) > 1:
+                next_content = contents[1]
+
+    return render(
+        request,
+        "courses/course_learn.html",
+        {
+            "course": course,
+            "contents": contents,
+            "current_content": current_content,
+            "prev_content": prev_content,
+            "next_content": next_content,
+            "is_course_instructor": is_course_instructor,
+        },
+    )
+
+
+@login_required(login_url="accounts:login")
+def enroll_free(request, pk):
+    student = _get_student(request)
+    course = get_object_or_404(Course, pk=pk, is_published=True)
+    if course.price > 0:
+        messages.error(request, "This course is not free. Please add it to your cart to purchase.")
+        return redirect("courses:course_detail", pk=pk)
+
+    Enrollment.objects.get_or_create(student=student, course=course)
+    Cart.objects.filter(student=student, course=course).delete()
+    messages.success(request, f"You have successfully enrolled in '{course.title}'! Welcome to the course.")
+    return redirect("courses:course_learn", pk=course.pk)
+
+
+@login_required(login_url="accounts:login")
+def edit_course_content(request, course_pk, content_pk):
+    instructor = _get_instructor(request)
+    course = get_object_or_404(Course, pk=course_pk, instructor=instructor)
+    content = get_object_or_404(CourseContent, pk=content_pk, course=course)
+
+    if request.method == "POST":
+        form = CourseContentForm(request.POST, request.FILES, instance=content)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Lesson '{content.title}' was updated.")
+            next_url = request.POST.get("next") or request.GET.get("next")
+            if next_url and next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
+            return redirect("courses:instructor_dashboard")
+        messages.error(request, "Could not update the lesson. Please check the errors below.")
+    else:
+        form = CourseContentForm(instance=content)
+
+    return render(
+        request,
+        "courses/course_content_form.html",
+        {
+            "course": course,
+            "form": form,
+            "is_edit": True,
+            "content": content,
+        },
+    )
+
+
+@login_required(login_url="accounts:login")
+@require_POST
+def delete_course_content(request, course_pk, content_pk):
+    instructor = _get_instructor(request)
+    course = get_object_or_404(Course, pk=course_pk, instructor=instructor)
+    content = get_object_or_404(CourseContent, pk=content_pk, course=course)
+    title = content.title
+    content.delete()
+    messages.success(request, f"Lesson '{title}' was deleted from '{course.title}'.")
+    next_url = request.POST.get("next") or request.GET.get("next")
+    if next_url and next_url.startswith("/") and not next_url.startswith("//"):
+        return redirect(next_url)
+    return redirect("courses:instructor_dashboard")
+
+
+@login_required(login_url="accounts:login")
+def manage_course_contents(request, pk):
+    instructor = _get_instructor(request)
+    course = get_object_or_404(Course, pk=pk, instructor=instructor)
+    contents = list(course.contents.all().order_by("position", "id"))
+    video_count = sum(1 for c in contents if c.video_url)
+    notes_count = sum(1 for c in contents if c.notes_file)
+
+    return render(
+        request,
+        "courses/manage_course_contents.html",
+        {
+            "course": course,
+            "contents": contents,
+            "instructor": instructor,
+            "video_count": video_count,
+            "notes_count": notes_count,
+        },
+    )
+
+
