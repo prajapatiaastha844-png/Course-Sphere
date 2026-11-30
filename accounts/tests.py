@@ -789,3 +789,81 @@ class PasswordResetTests(TestCase):
         response = self.request_code()
         self.assertContains(response, "If an account exists")
         self.assertEqual(len(mail.outbox), 1)
+
+
+class RegisteredMembersDirectoryTests(TestCase):
+    def setUp(self):
+        self.staff_user = get_user_model().objects.create_user(
+            username="admin-dir@example.com",
+            email="admin-dir@example.com",
+            password="StrongPassword-2026!",
+            is_staff=True,
+        )
+        Admin.objects.create(
+            user=self.staff_user,
+            name="Admin Directory",
+            email=self.staff_user.email,
+        )
+        self.student_user = get_user_model().objects.create_user(
+            username="dir-student@example.com",
+            email="dir-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Aarav Sharma",
+            email=self.student_user.email,
+            student_id="DIR-ST-001",
+        )
+        self.instructor_user = get_user_model().objects.create_user(
+            username="dir-instructor@example.com",
+            email="dir-instructor@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Meera Nair",
+            email=self.instructor_user.email,
+            employee_id="DIR-IN-001",
+            specialization="Data Science",
+        )
+
+    def test_staff_can_list_all_registered_students_and_instructors(self):
+        self.client.force_login(self.staff_user)
+        response = self.client.get(reverse("accounts:registered_members"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/registered_members.html")
+        self.assertContains(response, "Aarav Sharma")
+        self.assertContains(response, "DIR-ST-001")
+        self.assertContains(response, "Meera Nair")
+        self.assertContains(response, "DIR-IN-001")
+        self.assertContains(response, "Data Science")
+        self.assertEqual(response.context["student_count"], 1)
+        self.assertEqual(response.context["instructor_count"], 1)
+        self.assertEqual(response.context["total_count"], 2)
+
+    def test_directory_supports_search_and_role_filtering(self):
+        self.client.force_login(self.staff_user)
+
+        students_only = self.client.get(
+            reverse("accounts:registered_members"),
+            {"role": "students"},
+        )
+        self.assertEqual(students_only.status_code, 200)
+        self.assertContains(students_only, "Aarav Sharma")
+        self.assertNotContains(students_only, "Meera Nair")
+
+        search_response = self.client.get(
+            reverse("accounts:registered_members"),
+            {"q": "Data Science"},
+        )
+        self.assertEqual(search_response.status_code, 200)
+        self.assertContains(search_response, "Meera Nair")
+        self.assertNotContains(search_response, "Aarav Sharma")
+
+    def test_non_staff_user_gets_403(self):
+        self.client.force_login(self.student_user)
+        response = self.client.get(reverse("accounts:registered_members"))
+        self.assertEqual(response.status_code, 403)
+

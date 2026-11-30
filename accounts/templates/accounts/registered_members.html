@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registered Students &amp; Instructors | CourseSphere Admin</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Arial, sans-serif;
+            color: #172033;
+            background: #f5f7fb;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+        }
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+        .dashboard-layout {
+            display: grid;
+            min-height: 100vh;
+            grid-template-columns: 248px minmax(0, 1fr);
+        }
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1rem;
+            background: #172033;
+            color: #d7deeb;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.25rem 0.75rem 1.8rem;
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+        .brand-mark {
+            display: grid;
+            width: 2.4rem;
+            height: 2.4rem;
+            place-items: center;
+            border-radius: 0.7rem;
+            background: #4c75e8;
+            color: #fff;
+            font-size: 0.82rem;
+        }
+        .nav-label {
+            margin: 1rem 0 0.55rem;
+            padding: 0 0.75rem;
+            color: #8e9bb1;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+        .nav-links {
+            display: grid;
+            gap: 0.3rem;
+        }
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            min-height: 2.65rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: 0.6rem;
+            color: #c1cad9;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .nav-links a:hover,
+        .nav-links a.active {
+            background: #293650;
+            color: #fff;
+        }
+        .nav-links a.active {
+            box-shadow: inset 3px 0 #7090ff;
+        }
+        .sidebar-bottom {
+            margin-top: auto;
+            padding: 1rem 0.75rem 0;
+            border-top: 1px solid #303c52;
+        }
+        .account-name {
+            overflow: hidden;
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .account-role {
+            margin-top: 0.35rem;
+            color: #9eabc0;
+            font-size: 0.78rem;
+        }
+        .logout-form {
+            margin-top: 1rem;
+        }
+        .logout-button {
+            width: 100%;
+            padding: 0.65rem 0.75rem;
+            border: 1px solid #45516a;
+            border-radius: 0.55rem;
+            background: transparent;
+            color: #e2e8f0;
+            cursor: pointer;
+            text-align: left;
+        }
+        .logout-button:hover {
+            background: #293650;
+        }
+        .main-content {
+            width: min(100%, 1500px);
+            margin: 0 auto;
+            padding: 2rem clamp(1.25rem, 3vw, 3rem) 3rem;
+        }
+        .message-list {
+            display: grid;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+        .flash-message {
+            margin: 0;
+            padding: 0.8rem 1rem;
+            border: 1px solid #b9e3cb;
+            border-radius: 0.6rem;
+            background: #e8f7ef;
+            color: #167347;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .breadcrumb {
+            color: #78859a;
+            font-size: 0.86rem;
+        }
+        .breadcrumb strong {
+            color: #172033;
+        }
+        .topbar-date {
+            color: #5c687e;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .page-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .page-header h1 {
+            margin: 0;
+            font-size: clamp(1.5rem, 2.5vw, 2rem);
+        }
+        .page-header p {
+            margin: 0.4rem 0 0;
+            color: #606d84;
+            font-size: 0.94rem;
+        }
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+        }
+        .btn-primary {
+            padding: 0.7rem 1.05rem;
+            border-radius: 0.6rem;
+            background: #2f57c9;
+            color: #fff;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+        .btn-primary:hover {
+            background: #2347af;
+        }
+        .btn-secondary {
+            padding: 0.7rem 1.05rem;
+            border: 1px solid #d5dde9;
+            border-radius: 0.6rem;
+            background: #fff;
+            color: #172033;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+        .btn-secondary:hover {
+            background: #eef2f9;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-card {
+            padding: 1.15rem 1.25rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.9rem;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(23, 32, 51, 0.04);
+        }
+        .summary-label {
+            margin: 0;
+            color: #606d84;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .summary-value {
+            display: block;
+            margin-top: 0.45rem;
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #172033;
+        }
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+            margin-bottom: 1.75rem;
+            padding: 1rem 1.15rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.9rem;
+            background: #fff;
+        }
+        .filter-form {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            flex: 1 1 auto;
+        }
+        .filter-input {
+            min-width: 220px;
+            flex: 1 1 260px;
+            padding: 0.6rem 0.85rem;
+            border: 1px solid #cfd8e6;
+            border-radius: 0.55rem;
+            background: #f9fbfd;
+        }
+        .filter-select {
+            padding: 0.6rem 0.85rem;
+            border: 1px solid #cfd8e6;
+            border-radius: 0.55rem;
+            background: #f9fbfd;
+        }
+        .filter-submit {
+            padding: 0.6rem 1rem;
+            border: 0;
+            border-radius: 0.55rem;
+            background: #172033;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .filter-reset {
+            padding: 0.6rem 0.85rem;
+            border: 1px solid #d5dde9;
+            border-radius: 0.55rem;
+            color: #4f5c73;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .section {
+            margin-bottom: 2rem;
+        }
+        .section-heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.85rem;
+        }
+        .section-heading h2 {
+            margin: 0;
+            font-size: 1.15rem;
+        }
+        .section-heading p {
+            margin: 0.25rem 0 0;
+            color: #606d84;
+            font-size: 0.86rem;
+        }
+        .table-card {
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.9rem;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(23, 32, 51, 0.04);
+        }
+        .table-scroll {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th,
+        td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #edf1f7;
+            font-size: 0.9rem;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background: #f9fbfd;
+            color: #5c687e;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        tr:last-child td {
+            border-bottom: 0;
+        }
+        .primary-cell {
+            font-weight: 700;
+        }
+        .secondary-cell {
+            display: block;
+            margin-top: 0.2rem;
+            color: #606d84;
+            font-size: 0.82rem;
+            font-weight: 400;
+        }
+        .role-pill {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .role-pill.student {
+            background: #eaf0ff;
+            color: #2f57c9;
+        }
+        .role-pill.instructor {
+            background: #e8f7ef;
+            color: #167347;
+        }
+        .actions-cell {
+            white-space: nowrap;
+        }
+        .record-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .action-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.36rem 0.62rem;
+            border: 1px solid #dce3ee;
+            border-radius: 0.45rem;
+            background: #f8fafd;
+            color: #2b3850;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .action-link:hover {
+            background: #eaf0fa;
+            border-color: #c7d4ea;
+        }
+        .action-link.danger {
+            border-color: #f2d4d2;
+            background: #fff6f6;
+            color: #a43b35;
+        }
+        .empty-row {
+            padding: 1.75rem;
+            color: #78859a;
+            text-align: center;
+        }
+        @media (max-width: 800px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                padding: 0.8rem 1rem;
+            }
+            .nav-label,
+            .sidebar-bottom {
+                display: none;
+            }
+            .nav-links {
+                display: flex;
+                overflow-x: auto;
+                gap: 0.35rem;
+            }
+            .nav-links a {
+                flex: 0 0 auto;
+                min-height: 2.35rem;
+                padding: 0.55rem 0.7rem;
+                font-size: 0.82rem;
+            }
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-layout">
+        {% include "accounts/_admin_sidebar.html" %}
+
+        <main class="main-content">
+            {% include "accounts/_admin_messages.html" %}
+
+            <header class="topbar">
+                <div class="breadcrumb">
+                    <a href="{% url 'accounts:dashboard' %}">Workspace</a> / <strong>Registered Students &amp; Instructors</strong>
+                </div>
+                <div class="topbar-date">{% now "D, M j, Y" %}</div>
+            </header>
+
+            <section class="page-header">
+                <div>
+                    <h1>Registered Students &amp; Instructors</h1>
+                    <p>Unified directory of all registered learners and instructors on CourseSphere.</p>
+                </div>
+                <div class="header-actions">
+                    <a class="btn-primary" href="{% url 'accounts:admin_add' section='students' %}">+ Add student</a>
+                    <a class="btn-secondary" href="{% url 'accounts:admin_add' section='instructors' %}">+ Add instructor</a>
+                </div>
+            </section>
+
+            <section class="summary-grid" aria-label="Directory summary">
+                <article class="summary-card">
+                    <p class="summary-label">Total registered members</p>
+                    <strong class="summary-value">{{ total_count }}</strong>
+                </article>
+                <article class="summary-card">
+                    <p class="summary-label">Registered students</p>
+                    <strong class="summary-value">{{ student_count }}</strong>
+                </article>
+                <article class="summary-card">
+                    <p class="summary-label">Registered instructors</p>
+                    <strong class="summary-value">{{ instructor_count }}</strong>
+                </article>
+            </section>
+
+            <section class="filter-bar" aria-label="Filter members">
+                <form class="filter-form" method="get" action="{% url 'accounts:registered_members' %}">
+                    <input
+                        class="filter-input"
+                        type="search"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Search by name, email, ID, or specialization..."
+                        aria-label="Search students and instructors"
+                    >
+                    <select class="filter-select" name="role" aria-label="Filter by role">
+                        <option value="all" {% if selected_role == "all" %}selected{% endif %}>All roles</option>
+                        <option value="students" {% if selected_role == "students" %}selected{% endif %}>Students only</option>
+                        <option value="instructors" {% if selected_role == "instructors" %}selected{% endif %}>Instructors only</option>
+                    </select>
+                    <button class="filter-submit" type="submit">Apply filter</button>
+                    {% if search_query or selected_role != "all" %}
+                        <a class="filter-reset" href="{% url 'accounts:registered_members' %}">Reset</a>
+                    {% endif %}
+                </form>
+            </section>
+
+            {% if selected_role == "all" or selected_role == "students" %}
+            <section class="section" aria-labelledby="students-directory-heading">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="students-directory-heading">Registered Students ({{ student_count }})</h2>
+                        <p>All student accounts and enrollment details.</p>
+                    </div>
+                </div>
+                <div class="table-card table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Role</th>
+                                <th>Student ID</th>
+                                <th>Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                                <tr>
+                                    <td class="primary-cell">
+                                        {{ student.name }}
+                                        <span class="secondary-cell">{{ student.email }}</span>
+                                    </td>
+                                    <td><span class="role-pill student">Student</span></td>
+                                    <td>{{ student.student_id }}</td>
+                                    <td>{{ student.enrollment_date|date:"M j, Y" }}</td>
+                                    <td class="actions-cell">
+                                        {% include "accounts/_admin_record_actions.html" with record=student section="students" %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td class="empty-row" colspan="5">No registered students match your filter.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
+
+            {% if selected_role == "all" or selected_role == "instructors" %}
+            <section class="section" aria-labelledby="instructors-directory-heading">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="instructors-directory-heading">Registered Instructors ({{ instructor_count }})</h2>
+                        <p>All instructor accounts, employee IDs, and specializations.</p>
+                    </div>
+                </div>
+                <div class="table-card table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Instructor</th>
+                                <th>Role</th>
+                                <th>Employee ID</th>
+                                <th>Specialization</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for instructor in instructors %}
+                                <tr>
+                                    <td class="primary-cell">
+                                        {{ instructor.name }}
+                                        <span class="secondary-cell">{{ instructor.email }}</span>
+                                    </td>
+                                    <td><span class="role-pill instructor">Instructor</span></td>
+                                    <td>{{ instructor.employee_id }}</td>
+                                    <td>{{ instructor.specialization }}</td>
+                                    <td class="actions-cell">
+                                        {% include "accounts/_admin_record_actions.html" with record=instructor section="instructors" %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td class="empty-row" colspan="5">No registered instructors match your filter.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

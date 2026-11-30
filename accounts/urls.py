@@ -26,6 +26,11 @@ urlpatterns = [
     path("forgot-password/", views.forgot_password, name="forgot_password"),
     path("reset-password/", views.reset_password, name="reset_password"),
     path(
+        "admin/directory/",
+        views.registered_members_list,
+        name="registered_members",
+    ),
+    path(
         "admin/<str:section>/",
         views.admin_section,
         name="admin_section",

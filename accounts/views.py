@@ -76,6 +76,58 @@ def _create_registered_profile(form, profile_model):
 
 
 @login_required(login_url="accounts:login")
+def registered_members_list(request):
+    """List all registered students and instructors with optional search and role filter."""
+    if not request.user.is_staff:
+        raise PermissionDenied
+
+    search_query = request.GET.get("q", "").strip()
+    selected_role = request.GET.get("role", "all").strip().lower()
+    if selected_role not in {"all", "students", "instructors"}:
+        selected_role = "all"
+
+    students = Student.objects.select_related("user").order_by("-enrollment_date", "-pk")
+    instructors = Instructor.objects.select_related("user").order_by("-pk")
+
+    if search_query:
+        students = students.filter(
+            Q(name__icontains=search_query)
+            | Q(email__icontains=search_query)
+            | Q(student_id__icontains=search_query)
+        )
+        instructors = instructors.filter(
+            Q(name__icontains=search_query)
+            | Q(email__icontains=search_query)
+            | Q(employee_id__icontains=search_query)
+            | Q(specialization__icontains=search_query)
+        )
+
+    if selected_role == "students":
+        instructors = Instructor.objects.none()
+    elif selected_role == "instructors":
+        students = Student.objects.none()
+
+    student_count = students.count()
+    instructor_count = instructors.count()
+
+    return render(
+        request,
+        "accounts/registered_members.html",
+        {
+            "active_section": "directory",
+            "profile": Admin.objects.filter(user=request.user).first(),
+            "students": students,
+            "instructors": instructors,
+            "student_count": student_count,
+            "instructor_count": instructor_count,
+            "total_count": student_count + instructor_count,
+            "search_query": search_query,
+            "selected_role": selected_role,
+        },
+    )
+
+
+@login_required(login_url="accounts:login")
 def admin_section(request, section):
     if not request.user.is_staff:
         raise PermissionDenied
