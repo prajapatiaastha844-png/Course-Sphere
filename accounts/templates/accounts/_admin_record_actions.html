@@ -2,6 +2,27 @@
     {% if section != "users" or not record.is_superuser or request.user.is_superuser %}
         <a href="{% url 'accounts:admin_record' section=section pk=record.pk %}">View</a>
         <a href="{% url 'accounts:admin_record_edit' section=section pk=record.pk %}">Edit</a>
+        {% if section == "users" and record.pk != request.user.pk %}
+            <form class="inline-action-form" method="post" action="{% url 'accounts:admin_record_toggle_active' section=section pk=record.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="action-button {% if record.is_active %}deactivate-action{% else %}reactivate-action{% endif %}" type="submit">
+                    {% if record.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                </button>
+            </form>
+        {% elif section == "students" or section == "instructors" %}
+            {% if record.user_id and record.user_id != request.user.pk %}
+                {% if not record.user.is_superuser or request.user.is_superuser %}
+                    <form class="inline-action-form" method="post" action="{% url 'accounts:admin_record_toggle_active' section=section pk=record.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="action-button {% if record.user.is_active %}deactivate-action{% else %}reactivate-action{% endif %}" type="submit">
+                            {% if record.user.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+            {% endif %}
+        {% endif %}
         {% if section == "students" or section == "instructors" %}
             {% if record.user_id != request.user.pk %}
                 <a class="delete-action" href="{% url 'accounts:admin_record_delete' section=section pk=record.pk %}">Delete</a>

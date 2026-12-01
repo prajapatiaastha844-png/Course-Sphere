@@ -220,6 +220,34 @@ class AdminStudentForm(PersonAdminForm):
         fields = ("name", "email", "student_id")
 
 
+class StudentProfileForm(PersonAdminForm):
+    """Self-service edit form for a student's own profile details."""
+
+    class Meta:
+        model = Student
+        fields = ("name", "email")
+        labels = {
+            "name": "Full Name",
+            "email": "Email Address",
+        }
+        widgets = {
+            "name": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "Enter your full name",
+                    "required": True,
+                }
+            ),
+            "email": forms.EmailInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "you@example.com",
+                    "required": True,
+                }
+            ),
+        }
+
+
 class AdminInstructorForm(PersonAdminForm):
     class Meta:
         model = Instructor

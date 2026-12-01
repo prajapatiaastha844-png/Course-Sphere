@@ -58,5 +58,12 @@ urlpatterns = [
         {"action": "delete"},
         name="admin_record_delete",
     ),
+    path(
+        "admin/<str:section>/<int:pk>/toggle-active/",
+        views.admin_toggle_user_active,
+        name="admin_record_toggle_active",
+    ),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("profile/", views.student_profile, name="student_profile"),
+    path("profile/edit/", views.student_profile_edit, name="student_profile_edit"),
 ]

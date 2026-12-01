@@ -478,6 +478,11 @@
                                 <i class="fa-solid fa-book-open"></i> My Learning
                             </a>
                         </li>
+                        <li>
+                            <a href="{% url 'accounts:student_profile' %}" class="nav-link">
+                                <i class="fa-solid fa-id-badge"></i> My Profile
+                            </a>
+                        </li>
                     {% elif current_user_role == "Instructor" %}
                         <li>
                             <a href="{% url 'courses:instructor_dashboard' %}" class="nav-link">
@@ -609,28 +614,42 @@
                 <div class="footer-col">
                     <h5>For Learners</h5>
                     <ul>
-                        <li><a href="{% url 'courses:course_list' %}">Explore Course Catalog</a></li>
-                        <li><a href="{% url 'accounts:dashboard' %}">Student Dashboard</a></li>
-                        <li><a href="{% url 'courses:cart' %}">Cart &amp; Checkout</a></li>
-                        <li><a href="{% url 'accounts:register' role='student' %}">Create Student Account</a></li>
+                        {% if not user.is_authenticated or current_user_role == "Student" %}
+                            <li><a href="{% url 'courses:course_list' %}">Explore Course Catalog</a></li>
+                        {% endif %}
+                        {% if current_user_role == "Student" %}
+                            <li><a href="{% url 'accounts:dashboard' %}">Student Dashboard</a></li>
+                            <li><a href="{% url 'accounts:student_profile' %}">My Profile</a></li>
+                            <li><a href="{% url 'courses:cart' %}">Cart &amp; Checkout</a></li>
+                        {% endif %}
+                        {% if not user.is_authenticated %}
+                            <li><a href="{% url 'accounts:register' role='student' %}">Create Student Account</a></li>
+                        {% endif %}
                     </ul>
                 </div>
                 <div class="footer-col">
                     <h5>For Instructors</h5>
                     <ul>
-                        <li><a href="{% url 'courses:instructor_dashboard' %}">Instructor Hub</a></li>
-                        <li><a href="{% url 'courses:add_course' %}">Create New Course</a></li>
-                        <li><a href="{% url 'accounts:register' role='instructor' %}">Teach on CourseSphere</a></li>
-                        <li><a href="{% url 'accounts:dashboard' %}">Instructor Profile</a></li>
+                        {% if current_user_role == "Instructor" %}
+                            <li><a href="{% url 'courses:instructor_dashboard' %}">Instructor Hub</a></li>
+                            <li><a href="{% url 'courses:add_course' %}">Create New Course</a></li>
+                            <li><a href="{% url 'accounts:dashboard' %}">Instructor Profile</a></li>
+                        {% elif not user.is_authenticated %}
+                            <li><a href="{% url 'accounts:register' role='instructor' %}">Teach on CourseSphere</a></li>
+                        {% endif %}
                     </ul>
                 </div>
                 <div class="footer-col">
                     <h5>Platform</h5>
                     <ul>
                         <li><a href="{% url 'home' %}">Home</a></li>
-                        <li><a href="{% url 'accounts:login' %}">Sign In</a></li>
+                        {% if not user.is_authenticated %}
+                            <li><a href="{% url 'accounts:login' %}">Sign In</a></li>
+                        {% endif %}
                         <li><a href="{% url 'accounts:forgot_password' %}">Reset Password</a></li>
-                        <li><a href="{% url 'admin:index' %}">Django Admin</a></li>
+                        {% if user.is_staff %}
+                            <li><a href="{% url 'admin:index' %}">Django Admin</a></li>
+                        {% endif %}
                     </ul>
                 </div>
             </div>

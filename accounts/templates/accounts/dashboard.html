@@ -276,6 +276,9 @@
                 <div class="dash-card">
                     <div class="dash-card-header">
                         <h2>Your profile</h2>
+                        <a href="{% url 'accounts:student_profile_edit' %}" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </a>
                     </div>
                     <dl class="profile-details-grid">
                         <div class="profile-item">
@@ -295,7 +298,10 @@
                             <dd>{{ profile.enrollment_date|date:"M j, Y" }}</dd>
                         </div>
                     </dl>
-                    <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light);">
+                    <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light); display: grid; gap: 0.65rem;">
+                        <a href="{% url 'accounts:student_profile' %}" class="btn btn-secondary" style="width: 100%;">
+                            <i class="fa-solid fa-id-badge"></i> View profile
+                        </a>
                         <a href="{% url 'courses:course_list' %}" class="btn btn-primary" style="width: 100%;">
                             <i class="fa-solid fa-compass"></i> Explore courses
                         </a>

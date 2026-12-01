@@ -141,6 +141,11 @@
             background: #e8f7ef;
             color: #167347;
         }
+        .flash-message.error {
+            border-color: #f0d1cf;
+            background: #fff0ef;
+            color: #a43b35;
+        }
         .topbar {
             display: flex;
             align-items: center;
@@ -199,8 +204,56 @@
         .record-actions {
             display: flex;
             flex-wrap: wrap;
+            align-items: center;
             gap: 0.55rem;
             margin-top: 1.5rem;
+        }
+        .record-actions .record-actions {
+            margin-top: 0;
+        }
+        .inline-action-form {
+            display: inline-flex;
+            margin: 0;
+        }
+        .record-actions a:not(.button),
+        .record-actions .action-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.6rem;
+            padding: 0.65rem 0.9rem;
+            border: 1px solid #dce2ec;
+            border-radius: 0.55rem;
+            background: #fff;
+            color: #365bc4;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+        .record-actions a:not(.button):hover,
+        .record-actions .action-button:hover {
+            background: #eef2ff;
+        }
+        .record-actions .deactivate-action {
+            border-color: #f1d59d;
+            color: #946200;
+        }
+        .record-actions .deactivate-action:hover {
+            background: #fff5df;
+        }
+        .record-actions .reactivate-action {
+            border-color: #b9e3cb;
+            color: #167347;
+        }
+        .record-actions .reactivate-action:hover {
+            background: #e8f7ef;
+        }
+        .record-actions .delete-action {
+            border-color: #f0d1cf;
+            color: #a43b35;
+        }
+        .record-actions .delete-action:hover {
+            background: #fff0ef;
         }
         .button {
             display: inline-flex;
@@ -410,6 +463,7 @@
                             <div class="detail-item"><dt class="detail-label">Name</dt><dd class="detail-value">{{ record.name }}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Student ID</dt><dd class="detail-value">{{ record.student_id }}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Email</dt><dd class="detail-value">{{ record.email }}</dd></div>
+                            <div class="detail-item"><dt class="detail-label">Status</dt><dd class="detail-value">{% if record.user_id %}<span class="status{% if record.user.is_active %} active{% else %} inactive{% endif %}">{{ record.user.is_active|yesno:"Active,Inactive" }}</span>{% else %}<span class="status">No login</span>{% endif %}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Enrolled since</dt><dd class="detail-value">{{ record.enrollment_date|date:"M j, Y" }}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Enrollments</dt><dd class="detail-value">{{ record.enrollments.count }}</dd></div>
                         {% elif active_section == "instructors" %}
@@ -417,6 +471,7 @@
                             <div class="detail-item"><dt class="detail-label">Employee ID</dt><dd class="detail-value">{{ record.employee_id }}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Email</dt><dd class="detail-value">{{ record.email }}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Specialization</dt><dd class="detail-value">{{ record.specialization }}</dd></div>
+                            <div class="detail-item"><dt class="detail-label">Status</dt><dd class="detail-value">{% if record.user_id %}<span class="status{% if record.user.is_active %} active{% else %} inactive{% endif %}">{{ record.user.is_active|yesno:"Active,Inactive" }}</span>{% else %}<span class="status">No login</span>{% endif %}</dd></div>
                             <div class="detail-item"><dt class="detail-label">Courses</dt><dd class="detail-value">{{ record.courses.count }}</dd></div>
                         {% elif active_section == "courses" %}
                             <div class="detail-item"><dt class="detail-label">Title</dt><dd class="detail-value">{{ record.title }}</dd></div>

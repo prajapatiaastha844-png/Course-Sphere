@@ -687,6 +687,53 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, "IN-100")
         self.assertContains(response, "Algebra Basics")
 
+    def test_footer_only_shows_links_for_the_signed_in_role(self):
+        student_user = get_user_model().objects.create_user(
+            username="footer-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        Student.objects.create(
+            user=student_user,
+            name="Footer Student",
+            email=student_user.email,
+            student_id="ST-FOOTER-1",
+        )
+        self.client.force_login(student_user)
+
+        response = self.client.get(reverse("accounts:dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'href="{reverse("courses:cart")}"')
+        self.assertNotContains(
+            response,
+            f'href="{reverse("courses:instructor_dashboard")}"',
+        )
+        self.assertNotContains(response, f'href="{reverse("courses:add_course")}"')
+
+        instructor_user = get_user_model().objects.create_user(
+            username="footer-instructor@example.com",
+            password="StrongPassword-2026!",
+        )
+        Instructor.objects.create(
+            user=instructor_user,
+            name="Footer Instructor",
+            email=instructor_user.email,
+            employee_id="IN-FOOTER-1",
+            specialization="Technology",
+        )
+        self.client.force_login(instructor_user)
+
+        response = self.client.get(reverse("accounts:dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'href="{reverse("courses:instructor_dashboard")}"',
+        )
+        self.assertContains(response, f'href="{reverse("courses:add_course")}"')
+        self.assertNotContains(response, f'href="{reverse("courses:course_list")}"')
+        self.assertNotContains(response, f'href="{reverse("courses:cart")}"')
+
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class PasswordResetTests(TestCase):
@@ -866,4 +913,582 @@ class RegisteredMembersDirectoryTests(TestCase):
         self.client.force_login(self.student_user)
         response = self.client.get(reverse("accounts:registered_members"))
         self.assertEqual(response.status_code, 403)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class UserActivationTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.superuser = user_model.objects.create_superuser(
+            username="super-active@example.com",
+            email="super-active@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.staff_user = user_model.objects.create_user(
+            username="staff-active@example.com",
+            email="staff-active@example.com",
+            password="StrongPassword-2026!",
+            is_staff=True,
+        )
+        self.student_user = user_model.objects.create_user(
+            username="student-active@example.com",
+            email="student-active@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Active Student",
+            email=self.student_user.email,
+            student_id="ST-ACT-1",
+        )
+        self.instructor_user = user_model.objects.create_user(
+            username="instructor-active@example.com",
+            email="instructor-active@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Active Instructor",
+            email=self.instructor_user.email,
+            employee_id="IN-ACT-1",
+            specialization="Physics",
+        )
+        self.plain_user = user_model.objects.create_user(
+            username="plain-active@example.com",
+            email="plain-active@example.com",
+            password="StrongPassword-2026!",
+        )
+
+    def test_staff_can_deactivate_and_reactivate_across_user_student_and_instructor_sections(self):
+        self.client.force_login(self.staff_user)
+
+        # Toggle plain user via users section
+        users_url = reverse("accounts:admin_section", kwargs={"section": "users"})
+        toggle_user_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "users", "pk": self.plain_user.pk},
+        )
+        response = self.client.post(toggle_user_url, {"next": users_url}, follow=True)
+        self.assertRedirects(response, users_url)
+        self.plain_user.refresh_from_db()
+        self.assertFalse(self.plain_user.is_active)
+        self.assertContains(response, "was deactivated.")
+        self.assertContains(response, "Reactivate")
+
+        response = self.client.post(toggle_user_url, {"next": users_url}, follow=True)
+        self.assertRedirects(response, users_url)
+        self.plain_user.refresh_from_db()
+        self.assertTrue(self.plain_user.is_active)
+        self.assertContains(response, "was reactivated.")
+
+        # Toggle student via students section
+        students_url = reverse("accounts:admin_section", kwargs={"section": "students"})
+        toggle_student_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "students", "pk": self.student.pk},
+        )
+        response = self.client.post(
+            toggle_student_url, {"next": students_url}, follow=True
+        )
+        self.assertRedirects(response, students_url)
+        self.student_user.refresh_from_db()
+        self.assertFalse(self.student_user.is_active)
+        self.assertContains(response, "Inactive")
+
+        # Toggle instructor via registered_members directory
+        directory_url = reverse("accounts:registered_members")
+        toggle_instructor_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "instructors", "pk": self.instructor.pk},
+        )
+        response = self.client.post(
+            toggle_instructor_url, {"next": directory_url}, follow=True
+        )
+        self.assertRedirects(response, directory_url)
+        self.instructor_user.refresh_from_db()
+        self.assertFalse(self.instructor_user.is_active)
+        self.assertContains(response, "Inactive")
+
+        # Reactivate instructor
+        self.client.post(toggle_instructor_url, {"next": directory_url})
+        self.instructor_user.refresh_from_db()
+        self.assertTrue(self.instructor_user.is_active)
+
+    def test_deactivated_user_is_logged_out_blocked_from_login_and_restored_on_reactivation(self):
+        # Student logs in and holds an active session
+        logged_in = self.client.login(
+            username=self.student_user.email,
+            password="StrongPassword-2026!",
+        )
+        self.assertTrue(logged_in)
+        self.assertEqual(self.client.get(reverse("accounts:dashboard")).status_code, 200)
+
+        # Request a password reset OTP while active
+        self.client.post(
+            reverse("accounts:forgot_password"),
+            {"email": self.student_user.email},
+        )
+        otp = PasswordResetOTP.objects.get(user=self.student_user)
+        self.assertIsNone(otp.consumed_at)
+
+        # Admin deactivates student in a separate client
+        admin_client = self.client_class()
+        admin_client.force_login(self.staff_user)
+        toggle_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "students", "pk": self.student.pk},
+        )
+        admin_client.post(toggle_url)
+
+        otp.refresh_from_db()
+        self.assertIsNotNone(otp.consumed_at)
+
+        # Existing session is invalidated on deactivation
+        dashboard_response = self.client.get(reverse("accounts:dashboard"), follow=True)
+        self.assertRedirects(
+            dashboard_response,
+            f"{reverse('accounts:login')}?next={reverse('accounts:dashboard')}",
+        )
+
+        # Cannot log in while inactive
+        login_response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "username": self.student_user.email,
+                "password": "StrongPassword-2026!",
+            },
+        )
+        self.assertEqual(login_response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        # Reactivate: old invalidated session remains logged out, fresh login succeeds
+        admin_client.post(toggle_url)
+        self.assertRedirects(
+            self.client.get(reverse("accounts:dashboard")),
+            f"{reverse('accounts:login')}?next={reverse('accounts:dashboard')}",
+        )
+        reactivated_login = self.client.post(
+            reverse("accounts:login"),
+            {
+                "username": self.student_user.email,
+                "password": "StrongPassword-2026!",
+            },
+        )
+        self.assertRedirects(reactivated_login, reverse("accounts:dashboard"))
+
+    def test_toggle_active_permissions_methods_and_status_filtering(self):
+        toggle_plain_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "users", "pk": self.plain_user.pk},
+        )
+
+        # Non-staff cannot toggle
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.post(toggle_plain_url).status_code, 403)
+
+        # Staff checks
+        self.client.force_login(self.staff_user)
+        self.assertEqual(self.client.get(toggle_plain_url).status_code, 405)
+
+        # Cannot deactivate self
+        self_toggle_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "users", "pk": self.staff_user.pk},
+        )
+        self.assertEqual(self.client.post(self_toggle_url).status_code, 403)
+
+        # Non-superuser staff cannot deactivate superuser
+        super_toggle_url = reverse(
+            "accounts:admin_record_toggle_active",
+            kwargs={"section": "users", "pk": self.superuser.pk},
+        )
+        self.assertEqual(self.client.post(super_toggle_url).status_code, 403)
+
+        # Unsafe external next URL falls back to section page
+        response = self.client.post(
+            toggle_plain_url, {"next": "https://evil.example.com/phish"}
+        )
+        self.assertRedirects(
+            response,
+            reverse("accounts:admin_section", kwargs={"section": "users"}),
+        )
+
+        # Status filtering in admin_section and registered_members
+        self.client.post(
+            reverse(
+                "accounts:admin_record_toggle_active",
+                kwargs={"section": "students", "pk": self.student.pk},
+            )
+        )
+        inactive_users = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "users"}),
+            {"status": "inactive"},
+        )
+        self.assertContains(inactive_users, self.plain_user.username)
+        self.assertContains(inactive_users, self.student_user.username)
+        self.assertNotContains(inactive_users, self.instructor_user.username)
+
+        active_directory = self.client.get(
+            reverse("accounts:registered_members"),
+            {"status": "active"},
+        )
+        self.assertContains(active_directory, self.instructor.name)
+        self.assertNotContains(active_directory, self.student.name)
+
+        dashboard_response = self.client.get(reverse("accounts:dashboard"))
+        self.assertEqual(dashboard_response.context["admin_stats"]["inactive_users"], 2)
+        self.assertEqual(dashboard_response.context["admin_stats"]["active_users"], 3)
+
+
+class AdminFilterAndSortTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.superuser = user_model.objects.create_superuser(
+            username="filter-super@example.com",
+            email="filter-super@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.staff_user = user_model.objects.create_user(
+            username="filter-staff@example.com",
+            email="filter-staff@example.com",
+            password="StrongPassword-2026!",
+            is_staff=True,
+        )
+        self.active_student_user = user_model.objects.create_user(
+            username="zara-student@example.com",
+            email="zara-student@example.com",
+            password="StrongPassword-2026!",
+            is_active=True,
+        )
+        self.active_student = Student.objects.create(
+            user=self.active_student_user,
+            name="Zara Student",
+            email=self.active_student_user.email,
+            student_id="FLT-ST-002",
+        )
+        self.inactive_student_user = user_model.objects.create_user(
+            username="alpha-student@example.com",
+            email="alpha-student@example.com",
+            password="StrongPassword-2026!",
+            is_active=False,
+        )
+        self.inactive_student = Student.objects.create(
+            user=self.inactive_student_user,
+            name="Alpha Student",
+            email=self.inactive_student_user.email,
+            student_id="FLT-ST-001",
+        )
+        self.instructor_user_a = user_model.objects.create_user(
+            username="inst-a@example.com",
+            email="inst-a@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor_a = Instructor.objects.create(
+            user=self.instructor_user_a,
+            name="Aarav Instructor",
+            email=self.instructor_user_a.email,
+            employee_id="FLT-IN-001",
+            specialization="Mathematics",
+        )
+        self.instructor_user_b = user_model.objects.create_user(
+            username="inst-b@example.com",
+            email="inst-b@example.com",
+            password="StrongPassword-2026!",
+            is_active=False,
+        )
+        self.instructor_b = Instructor.objects.create(
+            user=self.instructor_user_b,
+            name="Meera Instructor",
+            email=self.instructor_user_b.email,
+            employee_id="FLT-IN-002",
+            specialization="Design",
+        )
+        self.free_course = Course.objects.create(
+            title="Calculus Intro",
+            category="Mathematics",
+            price="0.00",
+            level=Course.Level.BEGINNER,
+            description="Free beginner math course.",
+            instructor=self.instructor_a,
+            is_published=True,
+        )
+        self.paid_course = Course.objects.create(
+            title="Advanced UI Systems",
+            category="Design",
+            price="499.00",
+            level=Course.Level.ADVANCED,
+            description="Paid advanced design course.",
+            instructor=self.instructor_b,
+            is_published=False,
+        )
+        self.success_order = Order.objects.create(
+            student=self.active_student,
+            total_amount="499.00",
+            status=Order.Status.SUCCESS,
+        )
+        self.success_order.courses.add(self.paid_course)
+        self.failed_order = Order.objects.create(
+            student=self.inactive_student,
+            total_amount="100.00",
+            status=Order.Status.FAILED,
+        )
+        self.failed_order.courses.add(self.free_course)
+
+    def test_django_admin_changelist_filters_search_and_sorting(self):
+        self.client.force_login(self.superuser)
+
+        # StudentAdmin: filter by user__is_active, search, and sort by name
+        student_changelist = reverse("admin:accounts_student_changelist")
+        filtered_students = self.client.get(
+            student_changelist,
+            {"user__is_active__exact": "0"},
+        )
+        self.assertEqual(filtered_students.status_code, 200)
+        self.assertContains(filtered_students, "Alpha Student")
+        self.assertNotContains(filtered_students, "Zara Student")
+
+        searched_students = self.client.get(student_changelist, {"q": "FLT-ST-002"})
+        self.assertContains(searched_students, "Zara Student")
+        self.assertNotContains(searched_students, "Alpha Student")
+
+        sorted_students = self.client.get(student_changelist, {"o": "1"})
+        self.assertEqual(
+            list(sorted_students.context["cl"].result_list),
+            [self.inactive_student, self.active_student],
+        )
+
+        # InstructorAdmin: filter by specialization and user__is_active
+        instructor_changelist = reverse("admin:accounts_instructor_changelist")
+        filtered_instructors = self.client.get(
+            instructor_changelist,
+            {"specialization": "Mathematics"},
+        )
+        self.assertEqual(filtered_instructors.status_code, 200)
+        self.assertContains(filtered_instructors, "Aarav Instructor")
+        self.assertNotContains(filtered_instructors, "Meera Instructor")
+
+        # CourseAdmin: custom CoursePriceFilter, search, and sort by price descending
+        course_changelist = reverse("admin:courses_course_changelist")
+        free_courses = self.client.get(course_changelist, {"price_type": "free"})
+        self.assertEqual(free_courses.status_code, 200)
+        self.assertContains(free_courses, "Calculus Intro")
+        self.assertNotContains(free_courses, "Advanced UI Systems")
+
+        sorted_courses = self.client.get(course_changelist, {"o": "-4"})
+        self.assertEqual(
+            list(sorted_courses.context["cl"].result_list),
+            [self.paid_course, self.free_course],
+        )
+
+        # OrderAdmin: filter by status and search by student name
+        order_changelist = reverse("admin:courses_order_changelist")
+        success_orders = self.client.get(
+            order_changelist,
+            {"status__exact": Order.Status.SUCCESS, "q": "Zara"},
+        )
+        self.assertEqual(success_orders.status_code, 200)
+        self.assertEqual(
+            list(success_orders.context["cl"].result_list),
+            [self.success_order],
+        )
+
+    def test_custom_admin_sections_support_filters_search_and_sorting(self):
+        self.client.force_login(self.staff_user)
+
+        # Users: access filter + sort
+        staff_only = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "users"}),
+            {"access": "staff", "sort": "username_asc"},
+        )
+        self.assertEqual(staff_only.status_code, 200)
+        self.assertContains(staff_only, self.staff_user.username)
+        self.assertNotContains(staff_only, self.superuser.username)
+        self.assertNotContains(staff_only, self.active_student_user.username)
+
+        # Students: sort by name ascending and descending
+        students_asc = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "students"}),
+            {"sort": "name_asc"},
+        )
+        self.assertEqual(
+            list(students_asc.context["page_obj"]),
+            [self.inactive_student, self.active_student],
+        )
+
+        # Instructors: filter by specialization
+        math_instructors = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "instructors"}),
+            {"specialization": "Mathematics"},
+        )
+        self.assertEqual(
+            list(math_instructors.context["page_obj"]),
+            [self.instructor_a],
+        )
+
+        # Courses: filter by level/published and sort by price
+        courses_sorted = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "courses"}),
+            {"sort": "price_desc"},
+        )
+        self.assertEqual(
+            list(courses_sorted.context["page_obj"]),
+            [self.paid_course, self.free_course],
+        )
+        draft_courses = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "courses"}),
+            {"published": "draft", "level": Course.Level.ADVANCED},
+        )
+        self.assertEqual(
+            list(draft_courses.context["page_obj"]),
+            [self.paid_course],
+        )
+
+        # Orders: filter by order_status and sort by amount_asc
+        orders_sorted = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "orders"}),
+            {"sort": "amount_asc"},
+        )
+        self.assertEqual(
+            list(orders_sorted.context["page_obj"]),
+            [self.failed_order, self.success_order],
+        )
+        failed_orders = self.client.get(
+            reverse("accounts:admin_section", kwargs={"section": "orders"}),
+            {"order_status": Order.Status.FAILED},
+        )
+        self.assertEqual(
+            list(failed_orders.context["page_obj"]),
+            [self.failed_order],
+        )
+
+        # Registered members directory: sort by name_asc
+        directory_sorted = self.client.get(
+            reverse("accounts:registered_members"),
+            {"role": "students", "sort": "name_asc"},
+        )
+        self.assertEqual(
+            list(directory_sorted.context["students"]),
+            [self.inactive_student, self.active_student],
+        )
+
+
+class StudentProfileTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.student_user = user_model.objects.create_user(
+            username="profile-student@example.com",
+            email="profile-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Priya Patel",
+            email="profile-student@example.com",
+            student_id="ST-PROF-101",
+        )
+        self.instructor_user = user_model.objects.create_user(
+            username="profile-instructor@example.com",
+            email="profile-instructor@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Prof. Rao",
+            email="profile-instructor@example.com",
+            employee_id="IN-PROF-101",
+            specialization="Physics",
+        )
+        self.course = Course.objects.create(
+            title="Quantum Mechanics 101",
+            category="Physics",
+            price="0.00",
+            description="Introductory quantum mechanics.",
+            instructor=self.instructor,
+            is_published=True,
+        )
+        Enrollment.objects.create(student=self.student, course=self.course)
+
+    def test_requires_authentication_and_student_profile(self):
+        profile_url = reverse("accounts:student_profile")
+        edit_url = reverse("accounts:student_profile_edit")
+
+        self.assertRedirects(
+            self.client.get(profile_url),
+            f"{reverse('accounts:login')}?next={profile_url}",
+        )
+        self.assertRedirects(
+            self.client.get(edit_url),
+            f"{reverse('accounts:login')}?next={edit_url}",
+        )
+
+        self.client.force_login(self.instructor_user)
+        self.assertEqual(self.client.get(profile_url).status_code, 403)
+        self.assertEqual(self.client.get(edit_url).status_code, 403)
+
+    def test_student_can_view_profile_and_enrolled_courses(self):
+        self.client.force_login(self.student_user)
+
+        dashboard_response = self.client.get(reverse("accounts:dashboard"))
+        self.assertContains(dashboard_response, reverse("accounts:student_profile"))
+        self.assertContains(dashboard_response, reverse("accounts:student_profile_edit"))
+
+        response = self.client.get(reverse("accounts:student_profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/student_profile.html")
+        self.assertContains(response, "Priya Patel")
+        self.assertContains(response, "profile-student@example.com")
+        self.assertContains(response, "ST-PROF-101")
+        self.assertContains(response, "Quantum Mechanics 101")
+
+    def test_student_can_edit_profile_and_syncs_auth_user(self):
+        self.client.force_login(self.student_user)
+        edit_url = reverse("accounts:student_profile_edit")
+
+        get_response = self.client.get(edit_url)
+        self.assertEqual(get_response.status_code, 200)
+        self.assertTemplateUsed(get_response, "accounts/student_profile_edit.html")
+
+        post_response = self.client.post(
+            edit_url,
+            {
+                "name": "Priya Verma",
+                "email": "priya.verma@example.com",
+                "student_id": "TAMPERED-ID",
+            },
+            follow=True,
+        )
+        self.assertRedirects(post_response, reverse("accounts:student_profile"))
+        self.assertContains(post_response, "Your student profile has been updated.")
+
+        self.student.refresh_from_db()
+        self.student_user.refresh_from_db()
+        self.assertEqual(self.student.name, "Priya Verma")
+        self.assertEqual(self.student.email, "priya.verma@example.com")
+        self.assertEqual(self.student.student_id, "ST-PROF-101")
+        self.assertEqual(self.student_user.email, "priya.verma@example.com")
+        self.assertEqual(self.student_user.username, "priya.verma@example.com")
+
+        # Updating only name while keeping same email also succeeds
+        same_email_response = self.client.post(
+            edit_url,
+            {"name": "Priya S. Verma", "email": "priya.verma@example.com"},
+        )
+        self.assertRedirects(same_email_response, reverse("accounts:student_profile"))
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.name, "Priya S. Verma")
+
+    def test_student_profile_edit_rejects_duplicate_email(self):
+        self.client.force_login(self.student_user)
+        response = self.client.post(
+            reverse("accounts:student_profile_edit"),
+            {
+                "name": "Priya Patel",
+                "email": self.instructor.email,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "An account with this email address already exists.")
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.email, "profile-student@example.com")
+
 

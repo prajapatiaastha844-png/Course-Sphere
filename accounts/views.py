@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import redirect_to_login
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
@@ -19,6 +20,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.crypto import salted_hmac
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from courses.models import Course, Order
 
@@ -34,6 +36,7 @@ from .forms import (
     ForgotPasswordForm,
     InstructorRegistrationForm,
     OTPPasswordResetForm,
+    StudentProfileForm,
     StudentRegistrationForm,
 )
 from .models import Admin, Enrollment, Instructor, PasswordResetOTP, Student
@@ -61,6 +64,36 @@ def _otp_digest(user, code):
     ).hexdigest()
 
 
+def _invalidate_user_access(user):
+    now = timezone.now()
+    PasswordResetOTP.objects.filter(
+        user=user,
+        consumed_at__isnull=True,
+    ).update(consumed_at=now)
+    user_id = str(user.pk)
+    for session in Session.objects.filter(expire_date__gte=now):
+        if str(session.get_decoded().get("_auth_user_id")) == user_id:
+            session.delete()
+
+
+def _save_profile_with_user_sync(form):
+    """Save a Student/Instructor form and keep the linked auth user's email/username in sync."""
+    profile = form.save()
+    if profile.user_id:
+        linked_user = profile.user
+        linked_user.email = form.cleaned_data["email"]
+        linked_user.username = form.cleaned_data["email"]
+        linked_user.save(update_fields=["email", "username"])
+    return profile
+
+
+def _get_student_profile(request):
+    student = Student.objects.select_related("user").filter(user=request.user).first()
+    if student is None:
+        raise PermissionDenied
+    return student
+
+
 def _create_registered_profile(form, profile_model):
     user = form.save(commit=False)
     user.save()
@@ -77,7 +110,7 @@ def _create_registered_profile(form, profile_model):
 
 @login_required(login_url="accounts:login")
 def registered_members_list(request):
-    """List all registered students and instructors with optional search and role filter."""
+    """List all registered students and instructors with search, role, status, and sort filters."""
     if not request.user.is_staff:
         raise PermissionDenied
 
@@ -85,9 +118,31 @@ def registered_members_list(request):
     selected_role = request.GET.get("role", "all").strip().lower()
     if selected_role not in {"all", "students", "instructors"}:
         selected_role = "all"
+    selected_status = request.GET.get("status", "all").strip().lower()
+    if selected_status not in {"all", "active", "inactive"}:
+        selected_status = "all"
+    selected_sort = request.GET.get("sort", "newest").strip().lower()
+    sort_choices = (
+        ("newest", "Newest first"),
+        ("name_asc", "Name (A-Z)"),
+        ("name_desc", "Name (Z-A)"),
+    )
+    if selected_sort not in {choice[0] for choice in sort_choices}:
+        selected_sort = "newest"
 
-    students = Student.objects.select_related("user").order_by("-enrollment_date", "-pk")
-    instructors = Instructor.objects.select_related("user").order_by("-pk")
+    student_order = {
+        "newest": ("-enrollment_date", "-pk"),
+        "name_asc": ("name", "pk"),
+        "name_desc": ("-name", "-pk"),
+    }[selected_sort]
+    instructor_order = {
+        "newest": ("-pk",),
+        "name_asc": ("name", "pk"),
+        "name_desc": ("-name", "-pk"),
+    }[selected_sort]
+
+    students = Student.objects.select_related("user").order_by(*student_order)
+    instructors = Instructor.objects.select_related("user").order_by(*instructor_order)
 
     if search_query:
         students = students.filter(
@@ -101,6 +156,11 @@ def registered_members_list(request):
             | Q(employee_id__icontains=search_query)
             | Q(specialization__icontains=search_query)
         )
+
+    if selected_status in {"active", "inactive"}:
+        active_flag = selected_status == "active"
+        students = students.filter(user__is_active=active_flag)
+        instructors = instructors.filter(user__is_active=active_flag)
 
     if selected_role == "students":
         instructors = Instructor.objects.none()
@@ -123,8 +183,27 @@ def registered_members_list(request):
             "total_count": student_count + instructor_count,
             "search_query": search_query,
             "selected_role": selected_role,
+            "selected_status": selected_status,
+            "selected_sort": selected_sort,
+            "sort_choices": sort_choices,
         },
     )
+
+
+def _apply_select_filter(request, records, param_name, label, options, apply_fn):
+    """Apply a validated query-parameter filter and return its UI descriptor."""
+    raw_value = request.GET.get(param_name, "all").strip()
+    valid_values = {value for value, _ in options}
+    selected = raw_value if raw_value in valid_values else "all"
+    if selected != "all":
+        records = apply_fn(records, selected)
+    descriptor = {
+        "name": param_name,
+        "label": label,
+        "selected": selected,
+        "options": options,
+    }
+    return records, descriptor
 
 
 @login_required(login_url="accounts:login")
@@ -132,42 +211,92 @@ def admin_section(request, section):
     if not request.user.is_staff:
         raise PermissionDenied
 
-    if section == "users":
-        records = get_user_model().objects.order_by("-date_joined", "-pk")
-        title = "User accounts"
-        description = "Review all accounts registered on CourseSphere."
-        search_fields = ("username", "email")
-    elif section == "students":
-        records = Student.objects.order_by("-enrollment_date", "-pk")
-        title = "Students"
-        description = "Review learner profiles and registration details."
-        search_fields = ("name", "email", "student_id")
-    elif section == "instructors":
-        records = Instructor.objects.order_by("-pk")
-        title = "Instructors"
-        description = "Review instructor profiles and specializations."
-        search_fields = ("name", "email", "employee_id", "specialization")
-    elif section == "courses":
-        records = Course.objects.select_related("instructor").order_by("-created_at")
-        title = "Courses"
-        description = "Review every course in the CourseSphere catalog."
-        search_fields = ("title", "category", "instructor__name")
-    elif section == "orders":
-        records = (
-            Order.objects.select_related("student")
-            .prefetch_related("courses")
-            .order_by("-created_at")
-        )
-        title = "Orders"
-        description = "Review payments and course purchases."
-        search_fields = (
-            "student__name",
-            "student__email",
-            "razorpay_order_id",
-            "status",
-        )
-    else:
+    user_model = get_user_model()
+    section_configs = {
+        "users": {
+            "records": user_model.objects.all(),
+            "title": "User accounts",
+            "description": "Review all accounts registered on CourseSphere.",
+            "search_fields": ("username", "email"),
+            "add_label": "user",
+            "sort_options": (
+                ("newest", "Newest joined", ("-date_joined", "-pk")),
+                ("oldest", "Oldest joined", ("date_joined", "pk")),
+                ("username_asc", "Username (A-Z)", ("username", "pk")),
+                ("username_desc", "Username (Z-A)", ("-username", "-pk")),
+                ("email_asc", "Email (A-Z)", ("email", "pk")),
+                ("status", "Active first", ("-is_active", "username")),
+            ),
+        },
+        "students": {
+            "records": Student.objects.select_related("user"),
+            "title": "Students",
+            "description": "Review learner profiles and registration details.",
+            "search_fields": ("name", "email", "student_id"),
+            "add_label": "student",
+            "sort_options": (
+                ("newest", "Newest enrolled", ("-enrollment_date", "-pk")),
+                ("oldest", "Oldest enrolled", ("enrollment_date", "pk")),
+                ("name_asc", "Name (A-Z)", ("name", "pk")),
+                ("name_desc", "Name (Z-A)", ("-name", "-pk")),
+                ("id_asc", "Student ID (A-Z)", ("student_id", "pk")),
+            ),
+        },
+        "instructors": {
+            "records": Instructor.objects.select_related("user"),
+            "title": "Instructors",
+            "description": "Review instructor profiles and specializations.",
+            "search_fields": ("name", "email", "employee_id", "specialization"),
+            "add_label": "instructor",
+            "sort_options": (
+                ("newest", "Newest added", ("-pk",)),
+                ("name_asc", "Name (A-Z)", ("name", "pk")),
+                ("name_desc", "Name (Z-A)", ("-name", "-pk")),
+                ("id_asc", "Employee ID (A-Z)", ("employee_id", "pk")),
+                ("specialization", "Specialization (A-Z)", ("specialization", "name")),
+            ),
+        },
+        "courses": {
+            "records": Course.objects.select_related("instructor"),
+            "title": "Courses",
+            "description": "Review every course in the CourseSphere catalog.",
+            "search_fields": ("title", "category", "instructor__name"),
+            "add_label": "course",
+            "sort_options": (
+                ("newest", "Newest created", ("-created_at", "-pk")),
+                ("oldest", "Oldest created", ("created_at", "pk")),
+                ("title_asc", "Title (A-Z)", ("title", "pk")),
+                ("title_desc", "Title (Z-A)", ("-title", "-pk")),
+                ("price_asc", "Price (Low to High)", ("price", "title")),
+                ("price_desc", "Price (High to Low)", ("-price", "title")),
+            ),
+        },
+        "orders": {
+            "records": Order.objects.select_related("student").prefetch_related("courses"),
+            "title": "Orders",
+            "description": "Review payments and course purchases.",
+            "search_fields": (
+                "student__name",
+                "student__email",
+                "razorpay_order_id",
+                "status",
+            ),
+            "add_label": "order",
+            "sort_options": (
+                ("newest", "Newest orders", ("-created_at", "-pk")),
+                ("oldest", "Oldest orders", ("created_at", "pk")),
+                ("amount_desc", "Amount (High to Low)", ("-total_amount", "-created_at")),
+                ("amount_asc", "Amount (Low to High)", ("total_amount", "-created_at")),
+                ("status", "Status (A-Z)", ("status", "-created_at")),
+            ),
+        },
+    }
+    if section not in section_configs:
         raise Http404("Unknown admin section.")
+
+    config = section_configs[section]
+    records = config["records"]
+    search_fields = config["search_fields"]
 
     search_query = request.GET.get("q", "").strip()
     if search_query:
@@ -176,24 +305,142 @@ def admin_section(request, section):
             search_filter |= Q(**{f"{field}__icontains": search_query})
         records = records.filter(search_filter)
 
+    section_filters = []
+    if section in {"users", "students", "instructors"}:
+        status_field = "is_active" if section == "users" else "user__is_active"
+        records, status_filter = _apply_select_filter(
+            request,
+            records,
+            "status",
+            "Filter by status",
+            [("all", "All statuses"), ("active", "Active"), ("inactive", "Inactive")],
+            lambda qs, val: qs.filter(**{status_field: val == "active"}),
+        )
+        section_filters.append(status_filter)
+
+    if section == "users":
+        access_queries = {
+            "superuser": Q(is_superuser=True),
+            "staff": Q(is_staff=True, is_superuser=False),
+            "user": Q(is_staff=False, is_superuser=False),
+        }
+        records, access_filter = _apply_select_filter(
+            request,
+            records,
+            "access",
+            "Filter by access",
+            [
+                ("all", "All access levels"),
+                ("superuser", "Superuser"),
+                ("staff", "Staff"),
+                ("user", "User"),
+            ],
+            lambda qs, val: qs.filter(access_queries[val]),
+        )
+        section_filters.append(access_filter)
+    elif section == "instructors":
+        specializations = list(
+            Instructor.objects.order_by("specialization")
+            .values_list("specialization", flat=True)
+            .distinct()
+        )
+        spec_options = [("all", "All specializations")] + [
+            (spec, spec) for spec in specializations if spec
+        ]
+        records, spec_filter = _apply_select_filter(
+            request,
+            records,
+            "specialization",
+            "Filter by specialization",
+            spec_options,
+            lambda qs, val: qs.filter(specialization=val),
+        )
+        section_filters.append(spec_filter)
+    elif section == "courses":
+        records, published_filter = _apply_select_filter(
+            request,
+            records,
+            "published",
+            "Filter by publication status",
+            [("all", "All statuses"), ("published", "Published"), ("draft", "Draft")],
+            lambda qs, val: qs.filter(is_published=val == "published"),
+        )
+        section_filters.append(published_filter)
+
+        level_options = [("all", "All levels"), *Course.Level.choices]
+        records, level_filter = _apply_select_filter(
+            request,
+            records,
+            "level",
+            "Filter by level",
+            level_options,
+            lambda qs, val: qs.filter(level=val),
+        )
+        section_filters.append(level_filter)
+
+        categories = list(
+            Course.objects.order_by("category")
+            .values_list("category", flat=True)
+            .distinct()
+        )
+        category_options = [("all", "All categories")] + [
+            (cat, cat) for cat in categories if cat
+        ]
+        records, category_filter = _apply_select_filter(
+            request,
+            records,
+            "category",
+            "Filter by category",
+            category_options,
+            lambda qs, val: qs.filter(category=val),
+        )
+        section_filters.append(category_filter)
+    elif section == "orders":
+        order_status_options = [("all", "All statuses"), *Order.Status.choices]
+        records, order_status_filter = _apply_select_filter(
+            request,
+            records,
+            "order_status",
+            "Filter by order status",
+            order_status_options,
+            lambda qs, val: qs.filter(status=val),
+        )
+        section_filters.append(order_status_filter)
+
+    sort_options = config["sort_options"]
+    sort_map = {key: order for key, _, order in sort_options}
+    default_sort = sort_options[0][0]
+    selected_sort = request.GET.get("sort", default_sort).strip().lower()
+    if selected_sort not in sort_map:
+        selected_sort = default_sort
+    records = records.order_by(*sort_map[selected_sort])
+
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    pagination_query = query_params.urlencode()
+    has_active_filters = bool(
+        search_query
+        or any(f["selected"] != "all" for f in section_filters)
+        or selected_sort != default_sort
+    )
+
     page_obj = Paginator(records, 20).get_page(request.GET.get("page"))
     return render(
         request,
         "accounts/admin_section.html",
         {
             "active_section": section,
-            "add_label": {
-                "users": "user",
-                "students": "student",
-                "instructors": "instructor",
-                "courses": "course",
-                "orders": "order",
-            }[section],
+            "add_label": config["add_label"],
+            "has_active_filters": has_active_filters,
             "page_obj": page_obj,
+            "pagination_query": pagination_query,
             "profile": Admin.objects.filter(user=request.user).first(),
             "search_query": search_query,
-            "section_description": description,
-            "section_title": title,
+            "section_description": config["description"],
+            "section_filters": section_filters,
+            "section_title": config["title"],
+            "selected_sort": selected_sort,
+            "sort_choices": [(key, label) for key, label, _ in sort_options],
         },
     )
 
@@ -363,18 +610,18 @@ def admin_record(request, section, pk, action):
         else:
             with transaction.atomic():
                 if section == "users":
-                    form.save()
+                    updated_user = form.save()
+                    if not updated_user.is_active:
+                        _invalidate_user_access(updated_user)
                     for profile_model in (Admin, Student, Instructor):
                         profile_model.objects.filter(user=record).update(
                             email=form.cleaned_data["email"]
                         )
                 else:
-                    if section in {"students", "instructors"} and record.user_id:
-                        linked_user = record.user
-                        linked_user.email = form.cleaned_data["email"]
-                        linked_user.username = form.cleaned_data["email"]
-                        linked_user.save(update_fields=["email", "username"])
-                    form.save()
+                    if section in {"students", "instructors"}:
+                        _save_profile_with_user_sync(form)
+                    else:
+                        form.save()
             messages.success(
                 request,
                 f"The {record_labels[section]} was updated.",
@@ -383,6 +630,55 @@ def admin_record(request, section, pk, action):
 
     context["form"] = form
     return render(request, "accounts/admin_record.html", context)
+
+
+@login_required(login_url="accounts:login")
+def admin_toggle_user_active(request, section, pk):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    if section not in {"users", "students", "instructors"}:
+        raise Http404("Unknown admin section.")
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    record = _get_admin_record(section, pk)
+    target_user = record if section == "users" else record.user
+    next_url = request.POST.get("next", "").strip()
+    fallback_url = reverse("accounts:admin_section", kwargs={"section": section})
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        redirect_target = next_url
+    else:
+        redirect_target = fallback_url
+
+    if target_user is None:
+        messages.error(request, "This profile does not have a linked login account.")
+        return redirect(redirect_target)
+    if target_user.is_superuser and not request.user.is_superuser:
+        raise PermissionDenied
+    if target_user.pk == request.user.pk:
+        raise PermissionDenied
+
+    with transaction.atomic():
+        target_user.is_active = not target_user.is_active
+        target_user.save(update_fields=["is_active"])
+        if not target_user.is_active:
+            _invalidate_user_access(target_user)
+
+    record_labels = {
+        "users": "user account",
+        "students": "student",
+        "instructors": "instructor",
+    }
+    status_verb = "reactivated" if target_user.is_active else "deactivated"
+    messages.success(
+        request,
+        f"The {record_labels[section]} '{record}' was {status_verb}.",
+    )
+    return redirect(redirect_target)
 
 
 def register(request, role):
@@ -449,11 +745,14 @@ def dashboard(request):
         context["enrollments"] = Enrollment.objects.filter(student=profile).select_related("course__instructor")
     elif request.user.is_staff:
         successful_orders = Order.objects.filter(status=Order.Status.SUCCESS)
+        user_model = get_user_model()
         context.update(
             {
                 "active_section": "overview",
                 "admin_stats": {
-                    "users": get_user_model().objects.count(),
+                    "users": user_model.objects.count(),
+                    "active_users": user_model.objects.filter(is_active=True).count(),
+                    "inactive_users": user_model.objects.filter(is_active=False).count(),
                     "students": Student.objects.count(),
                     "instructors": Instructor.objects.count(),
                     "courses": Course.objects.count(),
@@ -465,10 +764,12 @@ def dashboard(request):
                     )["total"]
                     or Decimal("0.00"),
                 },
-                "recent_students": Student.objects.order_by("-enrollment_date", "-pk")[
-                    :5
-                ],
-                "recent_instructors": Instructor.objects.order_by("-pk")[:5],
+                "recent_students": Student.objects.select_related("user").order_by(
+                    "-enrollment_date", "-pk"
+                )[:5],
+                "recent_instructors": Instructor.objects.select_related("user").order_by(
+                    "-pk"
+                )[:5],
                 "recent_courses": Course.objects.select_related("instructor").order_by(
                     "-created_at"
                 )[:5],
@@ -482,6 +783,45 @@ def dashboard(request):
         request,
         "accounts/dashboard.html",
         context,
+    )
+
+
+@login_required(login_url="accounts:login")
+def student_profile(request):
+    """Display the signed-in student's profile details and learning summary."""
+    student = _get_student_profile(request)
+    enrollments = Enrollment.objects.filter(student=student).select_related(
+        "course__instructor"
+    )
+    return render(
+        request,
+        "accounts/student_profile.html",
+        {
+            "student": student,
+            "enrollments": enrollments,
+            "cart_count": student.cart_items.count(),
+        },
+    )
+
+
+@login_required(login_url="accounts:login")
+def student_profile_edit(request):
+    """Allow the signed-in student to update their profile details."""
+    student = _get_student_profile(request)
+    form = StudentProfileForm(request.POST or None, instance=student)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            _save_profile_with_user_sync(form)
+        messages.success(request, "Your student profile has been updated.")
+        return redirect("accounts:student_profile")
+
+    return render(
+        request,
+        "accounts/student_profile_edit.html",
+        {
+            "student": student,
+            "form": form,
+        },
     )
 
 

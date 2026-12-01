@@ -140,6 +140,11 @@
             background: #e8f7ef;
             color: #167347;
         }
+        .flash-message.error {
+            border-color: #f0d1cf;
+            background: #fff0ef;
+            color: #a43b35;
+        }
         .topbar {
             display: flex;
             align-items: center;
@@ -362,9 +367,16 @@
         }
         .record-actions {
             display: inline-flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 0.4rem;
         }
+        .inline-action-form {
+            display: inline-flex;
+            margin: 0;
+        }
+        .record-actions a,
+        .record-actions .action-button,
         .action-link {
             display: inline-flex;
             align-items: center;
@@ -373,16 +385,54 @@
             border-radius: 0.45rem;
             background: #f8fafd;
             color: #2b3850;
+            cursor: pointer;
             font-size: 0.78rem;
             font-weight: 700;
         }
+        .record-actions a:hover,
+        .record-actions .action-button:hover,
         .action-link:hover {
             background: #eaf0fa;
             border-color: #c7d4ea;
         }
+        .record-actions .deactivate-action {
+            border-color: #f1d59d;
+            background: #fffaf0;
+            color: #946200;
+        }
+        .record-actions .deactivate-action:hover {
+            background: #fff5df;
+        }
+        .record-actions .reactivate-action {
+            border-color: #b9e3cb;
+            background: #f3fbf6;
+            color: #167347;
+        }
+        .record-actions .reactivate-action:hover {
+            background: #e8f7ef;
+        }
+        .record-actions .delete-action,
         .action-link.danger {
             border-color: #f2d4d2;
             background: #fff6f6;
+            color: #a43b35;
+        }
+        .status {
+            display: inline-flex;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            background: #f1f3f6;
+            color: #596579;
+            font-size: 0.74rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .status.active {
+            background: #e8f7ef;
+            color: #167347;
+        }
+        .status.inactive {
+            background: #fff0ef;
             color: #a43b35;
         }
         .empty-row {
@@ -473,8 +523,18 @@
                         <option value="students" {% if selected_role == "students" %}selected{% endif %}>Students only</option>
                         <option value="instructors" {% if selected_role == "instructors" %}selected{% endif %}>Instructors only</option>
                     </select>
+                    <select class="filter-select" name="status" aria-label="Filter by status">
+                        <option value="all" {% if selected_status == "all" %}selected{% endif %}>All statuses</option>
+                        <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active only</option>
+                        <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Inactive only</option>
+                    </select>
+                    <select class="filter-select" name="sort" aria-label="Sort members">
+                        {% for sort_key, sort_label in sort_choices %}
+                            <option value="{{ sort_key }}" {% if selected_sort == sort_key %}selected{% endif %}>{{ sort_label }}</option>
+                        {% endfor %}
+                    </select>
                     <button class="filter-submit" type="submit">Apply filter</button>
-                    {% if search_query or selected_role != "all" %}
+                    {% if search_query or selected_role != "all" or selected_status != "all" or selected_sort != "newest" %}
                         <a class="filter-reset" href="{% url 'accounts:registered_members' %}">Reset</a>
                     {% endif %}
                 </form>
@@ -495,6 +555,7 @@
                                 <th>Student</th>
                                 <th>Role</th>
                                 <th>Student ID</th>
+                                <th>Status</th>
                                 <th>Joined</th>
                                 <th>Actions</th>
                             </tr>
@@ -508,6 +569,13 @@
                                     </td>
                                     <td><span class="role-pill student">Student</span></td>
                                     <td>{{ student.student_id }}</td>
+                                    <td>
+                                        {% if student.user_id %}
+                                            <span class="status{% if student.user.is_active %} active{% else %} inactive{% endif %}">{{ student.user.is_active|yesno:"Active,Inactive" }}</span>
+                                        {% else %}
+                                            <span class="status">No login</span>
+                                        {% endif %}
+                                    </td>
                                     <td>{{ student.enrollment_date|date:"M j, Y" }}</td>
                                     <td class="actions-cell">
                                         {% include "accounts/_admin_record_actions.html" with record=student section="students" %}
@@ -515,7 +583,7 @@
                                 </tr>
                             {% empty %}
                                 <tr>
-                                    <td class="empty-row" colspan="5">No registered students match your filter.</td>
+                                    <td class="empty-row" colspan="6">No registered students match your filter.</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -540,6 +608,7 @@
                                 <th>Role</th>
                                 <th>Employee ID</th>
                                 <th>Specialization</th>
+                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -553,13 +622,20 @@
                                     <td><span class="role-pill instructor">Instructor</span></td>
                                     <td>{{ instructor.employee_id }}</td>
                                     <td>{{ instructor.specialization }}</td>
+                                    <td>
+                                        {% if instructor.user_id %}
+                                            <span class="status{% if instructor.user.is_active %} active{% else %} inactive{% endif %}">{{ instructor.user.is_active|yesno:"Active,Inactive" }}</span>
+                                        {% else %}
+                                            <span class="status">No login</span>
+                                        {% endif %}
+                                    </td>
                                     <td class="actions-cell">
                                         {% include "accounts/_admin_record_actions.html" with record=instructor section="instructors" %}
                                     </td>
                                 </tr>
                             {% empty %}
                                 <tr>
-                                    <td class="empty-row" colspan="5">No registered instructors match your filter.</td>
+                                    <td class="empty-row" colspan="6">No registered instructors match your filter.</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

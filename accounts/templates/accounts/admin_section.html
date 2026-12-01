@@ -22,7 +22,8 @@
             text-decoration: none;
         }
         button,
-        input {
+        input,
+        select {
             font: inherit;
         }
         .dashboard-layout {
@@ -139,6 +140,11 @@
             background: #e8f7ef;
             color: #167347;
         }
+        .flash-message.error {
+            border-color: #f0d1cf;
+            background: #fff0ef;
+            color: #a43b35;
+        }
         .topbar {
             display: flex;
             align-items: center;
@@ -181,6 +187,7 @@
         }
         .toolbar {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 1rem;
@@ -192,18 +199,28 @@
         }
         .search-form {
             display: flex;
-            width: min(100%, 420px);
+            flex-wrap: wrap;
+            flex: 1 1 auto;
+            justify-content: flex-end;
             gap: 0.55rem;
         }
         .search-input {
-            min-width: 0;
-            flex: 1;
+            min-width: 180px;
+            flex: 1 1 220px;
+            max-width: 300px;
             padding: 0.72rem 0.85rem;
             border: 1px solid #dce2ec;
             border-radius: 0.6rem;
             background: #fff;
             color: #172033;
             outline: none;
+        }
+        .search-select {
+            padding: 0.72rem 0.85rem;
+            border: 1px solid #dce2ec;
+            border-radius: 0.6rem;
+            background: #fff;
+            color: #172033;
         }
         .search-input:focus {
             border-color: #5276de;
@@ -280,18 +297,42 @@
         }
         .record-actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 0.4rem;
         }
-        .record-actions a {
+        .inline-action-form {
+            display: inline-flex;
+            margin: 0;
+        }
+        .record-actions a,
+        .record-actions .action-button {
             padding: 0.4rem 0.55rem;
             border: 1px solid #dce2ec;
             border-radius: 0.45rem;
+            background: transparent;
             color: #365bc4;
+            cursor: pointer;
             font-size: 0.75rem;
             font-weight: 700;
+            white-space: nowrap;
         }
-        .record-actions a:hover {
+        .record-actions a:hover,
+        .record-actions .action-button:hover {
             background: #eef2ff;
+        }
+        .record-actions .deactivate-action {
+            border-color: #f1d59d;
+            color: #946200;
+        }
+        .record-actions .deactivate-action:hover {
+            background: #fff5df;
+        }
+        .record-actions .reactivate-action {
+            border-color: #b9e3cb;
+            color: #167347;
+        }
+        .record-actions .reactivate-action:hover {
+            background: #e8f7ef;
         }
         .record-actions .delete-action {
             border-color: #f0d1cf;
@@ -441,8 +482,20 @@
                         placeholder="Search {{ section_title|lower }}..."
                         aria-label="Search {{ section_title|lower }}"
                     >
-                    <button class="search-button" type="submit">Search</button>
-                    {% if search_query %}
+                    {% for f in section_filters %}
+                        <select class="search-select" name="{{ f.name }}" aria-label="{{ f.label }}">
+                            {% for opt_val, opt_label in f.options %}
+                                <option value="{{ opt_val }}" {% if f.selected == opt_val %}selected{% endif %}>{{ opt_label }}</option>
+                            {% endfor %}
+                        </select>
+                    {% endfor %}
+                    <select class="search-select" name="sort" aria-label="Sort {{ section_title|lower }}">
+                        {% for sort_key, sort_label in sort_choices %}
+                            <option value="{{ sort_key }}" {% if selected_sort == sort_key %}selected{% endif %}>{{ sort_label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="search-button" type="submit">Apply</button>
+                    {% if has_active_filters %}
                         <a class="clear-search" href="{% url 'accounts:admin_section' section=active_section %}">Clear</a>
                     {% endif %}
                 </form>
@@ -474,7 +527,7 @@
                         </tbody>
                     {% elif active_section == "students" %}
                         <thead>
-                            <tr><th>Student</th><th>Student ID</th><th>Email</th><th>Enrolled since</th><th>Actions</th></tr>
+                            <tr><th>Student</th><th>Student ID</th><th>Email</th><th>Status</th><th>Enrolled since</th><th>Actions</th></tr>
                         </thead>
                         <tbody>
                             {% for record in page_obj %}
@@ -482,16 +535,23 @@
                                     <td class="primary-cell">{{ record.name }}</td>
                                     <td>{{ record.student_id }}</td>
                                     <td>{{ record.email }}</td>
+                                    <td>
+                                        {% if record.user_id %}
+                                            <span class="status{% if record.user.is_active %} active{% else %} inactive{% endif %}">{{ record.user.is_active|yesno:"Active,Inactive" }}</span>
+                                        {% else %}
+                                            <span class="status">No login</span>
+                                        {% endif %}
+                                    </td>
                                     <td>{{ record.enrollment_date|date:"M j, Y" }}</td>
                                     <td class="actions-cell">{% include "accounts/_admin_record_actions.html" with record=record section=active_section %}</td>
                                 </tr>
                             {% empty %}
-                                <tr><td class="empty-cell" colspan="5">No students match this search.</td></tr>
+                                <tr><td class="empty-cell" colspan="6">No students match this search.</td></tr>
                             {% endfor %}
                         </tbody>
                     {% elif active_section == "instructors" %}
                         <thead>
-                            <tr><th>Instructor</th><th>Employee ID</th><th>Email</th><th>Specialization</th><th>Actions</th></tr>
+                            <tr><th>Instructor</th><th>Employee ID</th><th>Email</th><th>Specialization</th><th>Status</th><th>Actions</th></tr>
                         </thead>
                         <tbody>
                             {% for record in page_obj %}
@@ -500,10 +560,17 @@
                                     <td>{{ record.employee_id }}</td>
                                     <td>{{ record.email }}</td>
                                     <td>{{ record.specialization }}</td>
+                                    <td>
+                                        {% if record.user_id %}
+                                            <span class="status{% if record.user.is_active %} active{% else %} inactive{% endif %}">{{ record.user.is_active|yesno:"Active,Inactive" }}</span>
+                                        {% else %}
+                                            <span class="status">No login</span>
+                                        {% endif %}
+                                    </td>
                                     <td class="actions-cell">{% include "accounts/_admin_record_actions.html" with record=record section=active_section %}</td>
                                 </tr>
                             {% empty %}
-                                <tr><td class="empty-cell" colspan="5">No instructors match this search.</td></tr>
+                                <tr><td class="empty-cell" colspan="6">No instructors match this search.</td></tr>
                             {% endfor %}
                         </tbody>
                     {% elif active_section == "courses" %}
@@ -562,10 +629,10 @@
                     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
                     <div class="page-links">
                         {% if page_obj.has_previous %}
-                            <a href="?q={{ search_query|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+                            <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
                         {% endif %}
                         {% if page_obj.has_next %}
-                            <a href="?q={{ search_query|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+                            <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
                         {% endif %}
                     </div>
                 </nav>
