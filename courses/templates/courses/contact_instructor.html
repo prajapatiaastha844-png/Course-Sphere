@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Instructor | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .contact-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+    .contact-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .contact-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .contact-header h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.5rem;
+    }
+    .contact-header p {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+    }
+    .contact-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .contact-info div {
+        padding: 1rem;
+        background: var(--bg-body);
+        border-radius: var(--radius-md);
+    }
+    .contact-info span {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+    }
+    .contact-info strong {
+        color: var(--dark);
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    .form-group label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.45rem;
+    }
+    .form-control {
+        width: 100%;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font: inherit;
+        color: var(--dark);
+        background: #ffffff;
+        transition: var(--transition);
+    }
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .form-select {
+        width: 100%;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font: inherit;
+        color: var(--dark);
+        background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center/8px 16px;
+    }
+    .form-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .priority-select option {
+        padding: 0.5rem;
+    }
+    .btn-submit {
+        width: 100%;
+        padding: 0.85rem;
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        border-radius: var(--radius-md);
+        font-size: 1rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+    .btn-submit:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    .btn-secondary {
+        width: 100%;
+        padding: 0.85rem;
+        background: #fff;
+        color: var(--dark);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font-size: 1rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+    .btn-secondary:hover {
+        border-color: var(--primary);
+    }
+    .alert-success {
+        background: var(--success-bg);
+        border: 1px solid var(--success-border);
+        color: var(--success);
+        padding: 1rem;
+        border-radius: var(--radius-md);
+        margin-top: 1rem;
+    }
+    .alert-error {
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        color: var(--danger);
+        padding: 1rem;
+        border-radius: var(--radius-md);
+        margin-top: 1rem;
+    }
+    @media (max-width: 560px) {
+        .contact-info {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="contact-container">
+    <div class="contact-card">
+        <div class="contact-header">
+            <h1>Contact Instructor</h1>
+            <p>Send a message to {{ instructor.name }} about "{{ course.title }}"</p>
+        </div>
+
+        <div class="contact-info">
+            <div>
+                <span>Instructor</span>
+                <strong>{{ instructor.name }}</strong>
+            </div>
+            <div>
+                <span>Course</span>
+                <strong>{{ course.title }}</strong>
+            </div>
+            <div>
+                <span>Your Role</span>
+                <strong>Student</strong>
+            </div>
+        </div>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="alert alert-error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="id_course">Course</label>
+                {{ form.course }}
+                <div class="form-text text-muted">Select the course you're contacting about (optional)</div>
+            </div>
+
+            <div class="form-group">
+                <label for="id_subject">Subject</label>
+                {{ form.subject }}
+                <small class="form-text text-muted">Optional: Add a subject to help the instructor prioritize</small>
+            </div>
+
+            <div class="form-group">
+                <label for="id_message">Message</label>
+                {{ form.message }}
+                <small class="form-text text-muted">Write your message to the instructor here...</small>
+            </div>
+
+            <div class="form-group">
+                <label for="id_priority">Priority</label>
+                {{ form.priority }}
+                <small class="form-text text-muted">Select the priority level for your message</small>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                <i class="fa-solid fa-paper-plane"></i> Send Message
+            </button>
+        </form>
+
+        {% if sent %}
+            <div class="alert-success">
+                <i class="fa-solid fa-check-circle"></i> Your message has been sent to the instructor.
+                <p>They should respond to your email at {{ request.user.email }} soon.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

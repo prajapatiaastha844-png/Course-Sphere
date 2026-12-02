@@ -1,7 +1,22 @@
 from django.contrib import admin
 
 from accounts.models import Enrollment
-from .models import Cart, Course, CourseContent, Order
+from .models import (
+    Cart,
+    Choice,
+    Course,
+    CourseCertificate,
+    CourseContent,
+    CourseModule,
+    CourseReview,
+    LessonComment,
+    LessonProgress,
+    Order,
+    PromoCode,
+    Question,
+    Quiz,
+    QuizAttempt,
+)
 
 
 class CoursePriceFilter(admin.SimpleListFilter):
@@ -75,3 +90,87 @@ class EnrollmentAdmin(admin.ModelAdmin):
     ordering = ("-date_enrolled",)
     date_hierarchy = "date_enrolled"
     list_select_related = ("student", "course")
+
+
+@admin.register(CourseModule)
+class CourseModuleAdmin(admin.ModelAdmin):
+    list_display = ("title", "course", "position")
+    list_filter = ("course",)
+    search_fields = ("title", "course__title", "description")
+    ordering = ("course__title", "position")
+    list_select_related = ("course",)
+
+
+@admin.register(PromoCode)
+class PromoCodeAdmin(admin.ModelAdmin):
+    list_display = ("code", "discount_percent", "times_used", "max_uses", "valid_from", "valid_until", "is_active")
+    list_filter = ("is_active", "valid_from", "valid_until")
+    search_fields = ("code",)
+    ordering = ("-valid_until",)
+
+
+@admin.register(LessonProgress)
+class LessonProgressAdmin(admin.ModelAdmin):
+    list_display = ("student", "lesson", "completed_at")
+    list_filter = ("lesson__course", "completed_at")
+    search_fields = ("student__name", "student__email", "lesson__title")
+    ordering = ("-completed_at",)
+    list_select_related = ("student", "lesson")
+
+
+@admin.register(CourseCertificate)
+class CourseCertificateAdmin(admin.ModelAdmin):
+    list_display = ("certificate_id", "student", "course", "issued_at")
+    list_filter = ("course", "issued_at")
+    search_fields = ("certificate_id", "student__name", "student__email", "course__title")
+    ordering = ("-issued_at",)
+    list_select_related = ("student", "course")
+
+
+class ChoiceInline(admin.TabularInline):
+    model = Choice
+    extra = 4
+
+
+@admin.register(Question)
+class QuestionAdmin(admin.ModelAdmin):
+    list_display = ("text", "quiz", "position")
+    list_filter = ("quiz__course", "quiz")
+    search_fields = ("text", "quiz__title")
+    ordering = ("quiz", "position")
+    inlines = [ChoiceInline]
+
+
+@admin.register(Quiz)
+class QuizAdmin(admin.ModelAdmin):
+    list_display = ("title", "course", "module", "pass_score")
+    list_filter = ("course",)
+    search_fields = ("title", "course__title", "module__title")
+    list_select_related = ("course", "module")
+
+
+@admin.register(QuizAttempt)
+class QuizAttemptAdmin(admin.ModelAdmin):
+    list_display = ("student", "quiz", "score", "passed", "attempted_at")
+    list_filter = ("passed", "quiz__course", "attempted_at")
+    search_fields = ("student__name", "student__email", "quiz__title")
+    ordering = ("-attempted_at",)
+    list_select_related = ("student", "quiz")
+
+
+@admin.register(CourseReview)
+class CourseReviewAdmin(admin.ModelAdmin):
+    list_display = ("course", "student", "rating", "created_at")
+    list_filter = ("rating", "course", "created_at")
+    search_fields = ("course__title", "student__name", "comment")
+    ordering = ("-created_at",)
+    list_select_related = ("course", "student")
+
+
+@admin.register(LessonComment)
+class LessonCommentAdmin(admin.ModelAdmin):
+    list_display = ("lesson", "author", "parent", "created_at")
+    list_filter = ("lesson__course", "created_at")
+    search_fields = ("body", "author__username", "lesson__title")
+    ordering = ("-created_at",)
+    list_select_related = ("lesson", "author", "parent")

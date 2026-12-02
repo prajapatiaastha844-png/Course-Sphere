@@ -217,6 +217,78 @@
         </div>
     </div>
 
+    <!-- Modules & Quizzes Section -->
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h4 class="mb-1 fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-cubes text-primary"></i>
+                    Course Modules &amp; Quizzes
+                    <span class="badge bg-primary-subtle text-primary rounded-pill fs-7">{{ modules|length }}</span>
+                </h4>
+                <p class="text-muted small mb-0">Organize lessons into modules and attach end-of-module multiple-choice quizzes.</p>
+            </div>
+            <a href="{% url 'courses:add_course_module' course.pk %}" class="btn btn-outline-primary btn-sm px-3 fw-semibold">
+                <i class="fa-solid fa-folder-plus me-1"></i> Add Module
+            </a>
+        </div>
+        <div class="card-body p-4">
+            {% if modules %}
+                <div class="row g-3">
+                    {% for module in modules %}
+                        <div class="col-12 col-md-6">
+                            <div class="p-3 border rounded-3 bg-light-subtle h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                        <div>
+                                            <span class="badge bg-primary-subtle text-primary mb-1">Module {{ module.position }}</span>
+                                            <h6 class="fw-bold text-dark mb-1">{{ module.title }}</h6>
+                                        </div>
+                                        <div class="d-flex gap-1">
+                                            <a href="{% url 'courses:edit_course_module' course.pk module.pk %}" class="btn btn-outline-secondary btn-sm" title="Edit Module">
+                                                <i class="fa-solid fa-pen"></i>
+                                            </a>
+                                            <form method="post" action="{% url 'courses:delete_course_module' course.pk module.pk %}" class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete Module">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    {% if module.description %}
+                                        <p class="small text-muted mb-2">{{ module.description }}</p>
+                                    {% endif %}
+                                    <p class="small text-muted mb-3">
+                                        <i class="fa-solid fa-book-open me-1"></i> {{ module.lessons.count }} lesson{{ module.lessons.count|pluralize }}
+                                        {% if module.quiz %}
+                                            &middot; <span class="text-success fw-semibold"><i class="fa-solid fa-circle-question me-1"></i>Quiz: {{ module.quiz.title }}</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="{% url 'courses:add_course_content' course.pk %}?module={{ module.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm">
+                                        <i class="fa-solid fa-plus me-1"></i> Add Lesson
+                                    </a>
+                                    <a href="{% url 'courses:manage_module_quiz' course.pk module.pk %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fa-solid fa-clipboard-question me-1"></i> {% if module.quiz %}Manage Quiz{% else %}Add Quiz{% endif %}
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted small mb-2">No modules created yet. Add modules to group your lessons and attach module quizzes.</p>
+                    <a href="{% url 'courses:add_course_module' course.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-folder-plus me-1"></i> Create First Module
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
     <!-- Main Content Panel (Card) -->
     <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-5">
         <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-3">

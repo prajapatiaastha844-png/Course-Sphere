@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .quiz-wrap {
+        max-width: 900px;
+        margin: 2.5rem auto 4rem;
+    }
+    .quiz-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 1.75rem;
+    }
+    .result-banner {
+        padding: 1.25rem 1.5rem;
+        border-radius: var(--radius-md);
+        margin-bottom: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .result-banner.passed {
+        background: var(--success-bg);
+        border: 1px solid var(--success-border);
+        color: #15803d;
+    }
+    .result-banner.failed {
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        color: #b91c1c;
+    }
+    .question-block {
+        padding: 1.25rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        margin-bottom: 1.15rem;
+        background: var(--bg-body);
+    }
+    .choice-option {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.7rem 0.9rem;
+        margin-top: 0.55rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        background: #ffffff;
+        cursor: pointer;
+    }
+    .choice-option:hover {
+        border-color: var(--primary);
+        background: var(--primary-light);
+    }
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .history-table th,
+    .history-table td {
+        padding: 0.75rem 0.9rem;
+        border-bottom: 1px solid var(--border-light);
+        text-align: left;
+    }
+    .history-table th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="quiz-wrap">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+            <div>
+                <a href="{% url 'courses:course_learn' course.pk %}" style="font-size: 0.9rem; font-weight: 600;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Classroom
+                </a>
+                <h1 style="font-size: 1.9rem; font-weight: 800; color: var(--dark); margin-top: 0.35rem;">{{ quiz.title }}</h1>
+                <p style="color: var(--text-muted); margin: 0;">
+                    {{ course.title }}{% if quiz.module %} &middot; {{ quiz.module.title }}{% endif %} &middot; Passing score: {{ quiz.pass_score }}%
+                </p>
+            </div>
+        </div>
+
+        {% if attempt_result %}
+            <div class="result-banner {% if attempt_result.passed %}passed{% else %}failed{% endif %}">
+                <div>
+                    <strong style="font-size: 1.15rem; display: block;">
+                        {% if attempt_result.passed %}
+                            <i class="fa-solid fa-circle-check"></i> Passed!
+                        {% else %}
+                            <i class="fa-solid fa-circle-xmark"></i> Not Passed Yet
+                        {% endif %}
+                    </strong>
+                    <span>You answered {{ attempt_result.correct_count }} of {{ attempt_result.total_questions }} correctly.</span>
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800;">
+                    {{ attempt_result.score }}%
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <h2 style="font-size: 1.2rem; margin-bottom: 1rem;">Answer Breakdown</h2>
+                {% for item in attempt_result.feedback %}
+                    <div class="question-block">
+                        <strong>Q{{ forloop.counter }}. {{ item.question.text }}</strong>
+                        <p style="margin-top: 0.5rem; font-size: 0.92rem;">
+                            Your answer:
+                            <strong>{{ item.selected_choice.text|default:"No option selected" }}</strong>
+                            {% if item.is_correct %}
+                                <span style="color: var(--success); font-weight: 700;"> &mdash; Correct</span>
+                            {% else %}
+                                <span style="color: var(--danger); font-weight: 700;"> &mdash; Incorrect</span>
+                                {% if item.correct_choice %}
+                                    <br><span style="color: var(--text-muted);">Correct answer: <strong>{{ item.correct_choice.text }}</strong></span>
+                                {% endif %}
+                            {% endif %}
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="quiz-card">
+            <h2 style="font-size: 1.25rem; margin-bottom: 1rem;">Quiz Questions ({{ questions|length }})</h2>
+            {% if questions %}
+                <form method="post">
+                    {% csrf_token %}
+                    {% for q in questions %}
+                        <div class="question-block">
+                            <strong>{{ forloop.counter }}. {{ q.text }}</strong>
+                            {% for choice in q.choices.all %}
+                                <label class="choice-option">
+                                    <input type="radio" name="question_{{ q.pk }}" value="{{ choice.pk }}" required>
+                                    <span>{{ choice.text }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fa-solid fa-paper-plane"></i> Submit Quiz
+                    </button>
+                </form>
+            {% else %}
+                <p style="color: var(--text-muted); margin: 0;">No questions have been added to this quiz yet.</p>
+            {% endif %}
+        </div>
+
+        {% if attempts %}
+        <div class="quiz-card">
+            <h2 style="font-size: 1.25rem; margin-bottom: 1rem;">Your Score History</h2>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Attempt</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in attempts %}
+                        <tr>
+                            <td>#{{ forloop.revcounter }}</td>
+                            <td><strong>{{ attempt.score }}%</strong></td>
+                            <td>
+                                {% if attempt.passed %}
+                                    <span style="color: var(--success); font-weight: 700;">Passed</span>
+                                {% else %}
+                                    <span style="color: var(--danger); font-weight: 700;">Failed</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ attempt.attempted_at|date:"M j, Y, g:i a" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

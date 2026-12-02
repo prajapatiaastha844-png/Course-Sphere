@@ -176,6 +176,16 @@
                     <span>Currency</span>
                     <span>{{ currency }}</span>
                 </div>
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span>₹{{ subtotal|floatformat:2 }}</span>
+                </div>
+                {% if applied_promo and discount_amount > 0 %}
+                    <div class="summary-row">
+                        <span>Promo ({{ applied_promo.code }})</span>
+                        <span style="color: var(--success);">-₹{{ discount_amount|floatformat:2 }}</span>
+                    </div>
+                {% endif %}
                 <div class="summary-row total">
                     <span>Total Amount</span>
                     <span>${{ total_price|floatformat:2 }}</span>

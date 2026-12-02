@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Module{% else %}Add Module{% endif %} - {{ course.title }} | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-wrap {
+        max-width: 680px;
+        margin: 2.5rem auto 4rem;
+    }
+    .form-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .form-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .form-header h1 {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin-bottom: 0.35rem;
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    .form-group label {
+        display: block;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.45rem;
+        font-size: 0.9rem;
+    }
+    .form-control {
+        width: 100%;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font: inherit;
+        color: var(--dark);
+    }
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .errorlist {
+        list-style: none;
+        color: var(--danger);
+        font-size: 0.85rem;
+        margin-top: 0.35rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-wrap">
+        <div class="form-card">
+            <div class="form-header">
+                <h1>{% if is_edit %}Edit module{% else %}Add new module{% endif %}</h1>
+                <p style="color: var(--text-muted); margin: 0;">Course: <strong>{{ course.title }}</strong></p>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}{{ field.errors }}{% endif %}
+                    </div>
+                {% endfor %}
+                <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-check"></i> {% if is_edit %}Save module{% else %}Create module{% endif %}
+                    </button>
+                    <a href="{% url 'courses:manage_course_contents' course.pk %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

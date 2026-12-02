@@ -85,6 +85,27 @@
         font-size: 0.85rem;
         font-weight: 600;
     }
+    .img-preview {
+        width: 150px;
+        height: 150px;
+        border-radius: var(--radius-md);
+        object-fit: cover;
+        border: 2px solid var(--border-color);
+        margin-bottom: 0.75rem;
+        transition: var(--transition);
+    }
+    .img-preview-no-image {
+        width: 150px;
+        height: 150px;
+        border-radius: var(--radius-md);
+        background: var(--bg-body);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        border: 2px solid var(--border-color);
+    }
     .form-actions {
         display: flex;
         flex-wrap: wrap;
@@ -105,8 +126,21 @@
         <div class="edit-card">
             <div class="edit-header">
                 <h1>Edit student profile</h1>
-                <p>Update your display name and contact email address.</p>
+                <p>Update your display name, contact email, and profile picture.</p>
             </div>
+
+            {% if student.image %}
+                <div style="text-align: center; margin-bottom: 1.5rem;">
+                    <img src="{{ student.image.url }}" alt="{{ student.name }}'s profile picture" class="img-preview">
+                </div>
+            {% else %}
+                <div style="text-align: center; margin-bottom: 1.5rem;">
+                    <div class="img-preview-no-image">
+                        <i class="fa-solid fa-user-plus fa-xs" style="color: var(--text-muted);"></i>
+                        <span>No image selected</span>
+                    </div>
+                </div>
+            {% endif %}
 
             <div class="readonly-meta">
                 <div>
@@ -119,7 +153,7 @@
                 </div>
             </div>
 
-            <form method="post">
+            <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
                 {% if form.non_field_errors %}
                     <div class="alert alert-error">{{ form.non_field_errors }}</div>

@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 import razorpay
 
-from accounts.models import Instructor, Student
+from accounts.models import Enrollment, Instructor, Student
 from .forms import CourseContentForm
 from .models import Cart, Course, CourseContent, Order
 from .validators import (
@@ -1177,4 +1177,429 @@ class CourseContentUploadValidationTests(TestCase):
             self.assertTemplateUsed(response, "courses/course_content_form.html")
             self.assertContains(response, "10 MB or smaller")
             self.assertFalse(CourseContent.objects.filter(course=self.course, title="Heavy Lesson").exists())
+
+
+class CourseSphereFullPlatformTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.instructor_user = user_model.objects.create_user(
+            username="full-inst@example.com",
+            email="full-inst@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Dr. Vikram Mehta",
+            email=self.instructor_user.email,
+            employee_id="IN-FULL-01",
+            specialization="Software Engineering",
+        )
+        self.other_instructor_user = user_model.objects.create_user(
+            username="other-inst@example.com",
+            email="other-inst@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.other_instructor = Instructor.objects.create(
+            user=self.other_instructor_user,
+            name="Other Instructor",
+            email=self.other_instructor_user.email,
+            employee_id="IN-FULL-02",
+            specialization="Design",
+        )
+        self.student_user = user_model.objects.create_user(
+            username="full-student@example.com",
+            email="full-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Ananya Roy",
+            email=self.student_user.email,
+            student_id="ST-FULL-01",
+        )
+        self.unenrolled_user = user_model.objects.create_user(
+            username="outsider-student@example.com",
+            email="outsider-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.unenrolled_student = Student.objects.create(
+            user=self.unenrolled_user,
+            name="Outsider Student",
+            email=self.unenrolled_user.email,
+            student_id="ST-FULL-02",
+        )
+        self.course = Course.objects.create(
+            title="Full Stack Django Mastery",
+            category="Web Development",
+            price=Decimal("1000.00"),
+            level=Course.Level.INTERMEDIATE,
+            description="Complete Django course with modules, quizzes, and certificates.",
+            instructor=self.instructor,
+            is_published=True,
+        )
+
+    def test_instructor_can_manage_modules_and_assign_lessons(self):
+        self.client.force_login(self.instructor_user)
+
+        add_module_url = reverse("courses:add_course_module", kwargs={"pk": self.course.pk})
+        response = self.client.post(
+            add_module_url,
+            {
+                "title": "Module 1: Models & ORM",
+                "description": "Learn Django ORM thoroughly.",
+                "position": 1,
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("courses:manage_course_contents", kwargs={"pk": self.course.pk}),
+        )
+        from .models import CourseModule
+
+        module = CourseModule.objects.get(course=self.course, title="Module 1: Models & ORM")
+
+        # Edit module
+        self.client.post(
+            reverse(
+                "courses:edit_course_module",
+                kwargs={"course_pk": self.course.pk, "module_pk": module.pk},
+            ),
+            {
+                "title": "Module 1: Django ORM Deep Dive",
+                "description": "Updated description.",
+                "position": 1,
+            },
+        )
+        module.refresh_from_db()
+        self.assertEqual(module.title, "Module 1: Django ORM Deep Dive")
+
+        # Add lesson inside module
+        self.client.post(
+            reverse("courses:add_course_content", kwargs={"pk": self.course.pk}),
+            {
+                "module": str(module.pk),
+                "title": "QuerySets Explained",
+                "content": "Detailed article on QuerySets.",
+                "position": 1,
+            },
+        )
+        lesson = CourseContent.objects.get(course=self.course, title="QuerySets Explained")
+        self.assertEqual(lesson.module, module)
+
+        # Other instructor cannot create module on this course
+        self.client.force_login(self.other_instructor_user)
+        self.assertEqual(self.client.post(add_module_url, {"title": "Hack", "position": 1}).status_code, 404)
+
+    @patch("courses.views.get_razorpay_client")
+    def test_promo_code_cart_discount_and_checkout(self, mock_client_getter):
+        mock_client = MagicMock()
+        mock_client.order.create.return_value = {"id": "order_mock_promo_test"}
+        mock_client.utility.verify_payment_signature.return_value = True
+        mock_client_getter.return_value = mock_client
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Order, PromoCode
+
+        now = timezone.now()
+        promo = PromoCode.objects.create(
+            code="SAVE25",
+            discount_percent=25,
+            max_uses=5,
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=5),
+            is_active=True,
+        )
+        expired_promo = PromoCode.objects.create(
+            code="OLD50",
+            discount_percent=50,
+            max_uses=5,
+            valid_from=now - timedelta(days=10),
+            valid_until=now - timedelta(days=1),
+            is_active=True,
+        )
+
+        self.client.force_login(self.student_user)
+        Cart.objects.create(student=self.student, course=self.course)
+
+        # Expired promo rejected
+        self.client.post(reverse("courses:apply_promo_code"), {"code": expired_promo.code})
+        self.assertNotIn("applied_promo_code", self.client.session)
+
+        # Valid promo applied
+        cart_resp = self.client.post(
+            reverse("courses:apply_promo_code"),
+            {"code": "save25"},
+            follow=True,
+        )
+        self.assertEqual(self.client.session["applied_promo_code"], "SAVE25")
+        self.assertContains(cart_resp, "750.00")
+
+        # Checkout creates discounted order
+        checkout_resp = self.client.get(reverse("courses:checkout"))
+        self.assertEqual(checkout_resp.status_code, 200)
+        order = Order.objects.get(student=self.student)
+        self.assertEqual(order.promo_code, promo)
+        self.assertEqual(order.discount_amount, Decimal("250.00"))
+        self.assertEqual(order.total_amount, Decimal("750.00"))
+
+        # Successful callback enrolls student and increments promo usage
+        order.razorpay_order_id = "order_mock_promo_test"
+        order.save(update_fields=["razorpay_order_id"])
+        callback_resp = self.client.post(
+            reverse("courses:payment_callback"),
+            {
+                "razorpay_order_id": order.razorpay_order_id,
+                "razorpay_payment_id": "pay_mock_promo_test",
+                "razorpay_signature": "sig_mock_promo_test",
+            },
+        )
+        self.assertRedirects(
+            callback_resp,
+            reverse("courses:order_success", kwargs={"pk": order.pk}),
+        )
+        promo.refresh_from_db()
+        self.assertEqual(promo.times_used, 1)
+        self.assertTrue(
+            Enrollment.objects.filter(student=self.student, course=self.course).exists()
+        )
+        self.assertNotIn("applied_promo_code", self.client.session)
+
+    def test_hundred_percent_promo_enrolls_immediately_without_razorpay(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Order, PromoCode
+
+        now = timezone.now()
+        PromoCode.objects.create(
+            code="FREE100",
+            discount_percent=100,
+            max_uses=2,
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=2),
+            is_active=True,
+        )
+        self.client.force_login(self.student_user)
+        Cart.objects.create(student=self.student, course=self.course)
+        self.client.post(reverse("courses:apply_promo_code"), {"code": "FREE100"})
+
+        response = self.client.get(reverse("courses:checkout"))
+        order = Order.objects.get(student=self.student)
+        self.assertRedirects(
+            response,
+            reverse("courses:order_success", kwargs={"pk": order.pk}),
+        )
+        self.assertEqual(order.status, Order.Status.SUCCESS)
+        self.assertEqual(order.total_amount, Decimal("0.00"))
+        self.assertTrue(
+            Enrollment.objects.filter(student=self.student, course=self.course).exists()
+        )
+
+    def test_progress_tracking_unlocks_dynamic_pdf_certificate(self):
+        from .models import CourseCertificate
+
+        Enrollment.objects.create(student=self.student, course=self.course)
+        lesson1 = CourseContent.objects.create(
+            course=self.course, title="Lesson 1", content="Text 1", position=1
+        )
+        lesson2 = CourseContent.objects.create(
+            course=self.course, title="Lesson 2", content="Text 2", position=2
+        )
+
+        self.client.force_login(self.student_user)
+
+        # Cannot download certificate before 100% completion
+        early_cert = self.client.get(
+            reverse("courses:download_certificate", kwargs={"pk": self.course.pk})
+        )
+        self.assertRedirects(
+            early_cert,
+            reverse("courses:course_learn", kwargs={"pk": self.course.pk}),
+        )
+
+        # Complete lesson 1 -> 50%
+        self.client.post(
+            reverse(
+                "courses:toggle_lesson_progress",
+                kwargs={"pk": self.course.pk, "content_id": lesson1.pk},
+            )
+        )
+        learn_resp = self.client.get(
+            reverse("courses:course_learn", kwargs={"pk": self.course.pk})
+        )
+        self.assertEqual(learn_resp.context["progress_percent"], 50)
+        self.assertIsNone(learn_resp.context["certificate"])
+
+        # Complete lesson 2 -> 100% and unlock certificate
+        self.client.post(
+            reverse(
+                "courses:toggle_lesson_progress",
+                kwargs={"pk": self.course.pk, "content_id": lesson2.pk},
+            )
+        )
+        cert = CourseCertificate.objects.get(student=self.student, course=self.course)
+        self.assertIsNotNone(cert)
+
+        # Dashboard shows 100% progress and certificate link
+        dash_resp = self.client.get(reverse("accounts:dashboard"))
+        self.assertContains(dash_resp, "2/2 (100%)")
+        self.assertContains(
+            dash_resp,
+            reverse("courses:download_certificate", kwargs={"pk": self.course.pk}),
+        )
+
+        # Download PDF certificate
+        pdf_resp = self.client.get(
+            reverse("courses:download_certificate", kwargs={"pk": self.course.pk})
+        )
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp["Content-Type"], "application/pdf")
+        self.assertTrue(pdf_resp.content.startswith(b"%PDF-1.4"))
+        self.assertIn(b"Ananya Roy", pdf_resp.content)
+        self.assertIn(b"Full Stack Django Mastery", pdf_resp.content)
+
+    def test_module_quiz_creation_instant_grading_and_score_history(self):
+        from .models import Choice, CourseModule, Question, Quiz, QuizAttempt
+
+        module = CourseModule.objects.create(
+            course=self.course, title="Module 1: Views", position=1
+        )
+        self.client.force_login(self.instructor_user)
+        manage_url = reverse(
+            "courses:manage_module_quiz",
+            kwargs={"course_pk": self.course.pk, "module_pk": module.pk},
+        )
+        self.client.post(
+            manage_url,
+            {"save_quiz": "1", "title": "Views Assessment", "pass_score": 60},
+        )
+        quiz = Quiz.objects.get(module=module)
+
+        self.client.post(
+            manage_url,
+            {
+                "add_question": "1",
+                "text": "Which HTTP method is used for idempotent reads?",
+                "position": 1,
+                "choice_1": "GET",
+                "choice_2": "POST",
+                "choice_3": "DELETE",
+                "choice_4": "",
+                "correct_choice": "1",
+            },
+        )
+        self.client.post(
+            manage_url,
+            {
+                "add_question": "1",
+                "text": "Which decorator restricts a view to POST?",
+                "position": 2,
+                "choice_1": "@require_GET",
+                "choice_2": "@require_POST",
+                "choice_3": "",
+                "choice_4": "",
+                "correct_choice": "2",
+            },
+        )
+        questions = list(Question.objects.filter(quiz=quiz).order_by("position"))
+        self.assertEqual(len(questions), 2)
+
+        # Enrolled student takes quiz: 1/2 -> 50% (fail), then 2/2 -> 100% (pass)
+        Enrollment.objects.create(student=self.student, course=self.course)
+        self.client.force_login(self.student_user)
+        take_url = reverse(
+            "courses:take_quiz",
+            kwargs={"pk": self.course.pk, "quiz_pk": quiz.pk},
+        )
+
+        q1_wrong = Choice.objects.get(question=questions[0], text="POST")
+        q2_right = Choice.objects.get(question=questions[1], is_correct=True)
+        fail_resp = self.client.post(
+            take_url,
+            {f"question_{questions[0].pk}": q1_wrong.pk, f"question_{questions[1].pk}": q2_right.pk},
+        )
+        self.assertEqual(fail_resp.status_code, 200)
+        self.assertContains(fail_resp, "50%")
+        self.assertContains(fail_resp, "Not Passed Yet")
+
+        q1_right = Choice.objects.get(question=questions[0], is_correct=True)
+        pass_resp = self.client.post(
+            take_url,
+            {f"question_{questions[0].pk}": q1_right.pk, f"question_{questions[1].pk}": q2_right.pk},
+        )
+        self.assertEqual(pass_resp.status_code, 200)
+        self.assertContains(pass_resp, "100%")
+        self.assertContains(pass_resp, "Passed!")
+        self.assertContains(pass_resp, "Your Score History")
+        self.assertEqual(QuizAttempt.objects.filter(quiz=quiz, student=self.student).count(), 2)
+
+    def test_course_reviews_and_lesson_qa_threads(self):
+        from .models import CourseReview, LessonComment
+
+        lesson = CourseContent.objects.create(
+            course=self.course, title="Async Views", content="Lesson notes", position=1
+        )
+
+        # Unenrolled student cannot review or comment
+        self.client.force_login(self.unenrolled_user)
+        self.assertEqual(
+            self.client.post(
+                reverse("courses:submit_course_review", kwargs={"pk": self.course.pk}),
+                {"rating": 5, "comment": "Fake review"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse(
+                    "courses:post_lesson_comment",
+                    kwargs={"pk": self.course.pk, "content_id": lesson.pk},
+                ),
+                {"body": "Unenrolled question"},
+            ).status_code,
+            403,
+        )
+
+        # Enrolled student submits 5-star review and updates it
+        Enrollment.objects.create(student=self.student, course=self.course)
+        self.client.force_login(self.student_user)
+        self.client.post(
+            reverse("courses:submit_course_review", kwargs={"pk": self.course.pk}),
+            {"rating": 5, "comment": "Super clear explanations!"},
+        )
+        review = CourseReview.objects.get(course=self.course, student=self.student)
+        self.assertEqual(review.rating, 5)
+
+        detail_resp = self.client.get(
+            reverse("courses:course_detail", kwargs={"pk": self.course.pk})
+        )
+        self.assertContains(detail_resp, "5.0 / 5.0")
+        self.assertContains(detail_resp, "Super clear explanations!")
+
+        # Student posts a Q&A question on lesson
+        comment_url = reverse(
+            "courses:post_lesson_comment",
+            kwargs={"pk": self.course.pk, "content_id": lesson.pk},
+        )
+        self.client.post(comment_url, {"body": "Does Django 6 support async ORM queries?"})
+        parent_comment = LessonComment.objects.get(lesson=lesson, author=self.student_user)
+
+        # Instructor replies in thread
+        self.client.force_login(self.instructor_user)
+        self.client.post(
+            comment_url,
+            {
+                "parent_id": str(parent_comment.pk),
+                "body": "Yes, using aget(), afilter(), and async iteration!",
+            },
+        )
+        learn_resp = self.client.get(
+            reverse(
+                "courses:course_learn_lesson",
+                kwargs={"pk": self.course.pk, "content_id": lesson.pk},
+            )
+        )
+        self.assertContains(learn_resp, "Does Django 6 support async ORM queries?")
+        self.assertContains(learn_resp, "Yes, using aget(), afilter(), and async iteration!")
+        self.assertContains(learn_resp, "Instructor")
+
 

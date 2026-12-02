@@ -202,20 +202,36 @@
                         </a>
                     </div>
 
-                    {% if enrolled_courses %}
+                    {% if enrollment_cards %}
                         <div class="course-cards-grid">
-                            {% for course in enrolled_courses %}
+                            {% for item in enrollment_cards %}
                                 <div class="dash-course-card">
-                                    <span class="course-category">{{ course.category }}</span>
-                                    <h3>{{ course.title }}</h3>
-                                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-                                        Instructor: {{ course.instructor.name|default:"CourseSphere Faculty" }}
+                                    <span class="course-category">{{ item.course.category }}</span>
+                                    <h3>{{ item.course.title }}</h3>
+                                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                                        Instructor: {{ item.course.instructor.name|default:"CourseSphere Faculty" }}
                                     </p>
-                                    <div class="course-meta">
-                                        <span class="role-badge student" style="font-size: 0.72rem;">{{ course.get_level_display }}</span>
-                                        <a href="{% url 'courses:course_learn' course.pk %}" class="btn btn-primary btn-sm">
-                                            <i class="fa-solid fa-play"></i> Start Learning
-                                        </a>
+                                    <div style="margin-bottom: 1rem;">
+                                        <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.3rem;">
+                                            <span>Progress</span>
+                                            <span>{{ item.completed_count }}/{{ item.total_lessons }} ({{ item.progress_percent }}%)</span>
+                                        </div>
+                                        <div style="height: 0.45rem; background: var(--border-color); border-radius: 999px; overflow: hidden;">
+                                            <div style="height: 100%; width: {{ item.progress_percent }}%; background: linear-gradient(90deg, var(--primary), var(--success));"></div>
+                                        </div>
+                                    </div>
+                                    <div class="course-meta" style="gap: 0.4rem; flex-wrap: wrap;">
+                                        <span class="role-badge student" style="font-size: 0.72rem;">{{ item.course.get_level_display }}</span>
+                                        <div style="display: flex; gap: 0.4rem;">
+                                            {% if item.certificate or item.progress_percent == 100 and item.total_lessons > 0 %}
+                                                <a href="{% url 'courses:download_certificate' item.course.pk %}" class="btn btn-success btn-sm" title="Download PDF Certificate">
+                                                    <i class="fa-solid fa-award"></i> Certificate
+                                                </a>
+                                            {% endif %}
+                                            <a href="{% url 'courses:course_learn' item.course.pk %}" class="btn btn-primary btn-sm">
+                                                <i class="fa-solid fa-play"></i> Start Learning
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             {% endfor %}

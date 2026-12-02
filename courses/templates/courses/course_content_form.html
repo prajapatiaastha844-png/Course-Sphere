@@ -96,6 +96,30 @@
                     <form method="post" enctype="multipart/form-data" novalidate>
                         {% csrf_token %}
 
+                        <!-- Module / Section -->
+                        <div class="mb-4">
+                            <label for="{{ form.module.id_for_label }}" class="field-label">
+                                Module / Section (Optional)
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-primary">
+                                    <i class="fa-solid fa-cubes"></i>
+                                </span>
+                                {{ form.module }}
+                            </div>
+                            {% if form.module.errors %}
+                                <div class="invalid-feedback d-block text-danger small mt-1">
+                                    {% for error in form.module.errors %}
+                                        <div><i class="fa-solid fa-circle-xmark me-1"></i> {{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="form-text text-muted small">
+                                    Group this lesson under a course module or leave ungrouped.
+                                </div>
+                            {% endif %}
+                        </div>
+
                         <!-- Lesson Title -->
                         <div class="mb-4">
                             <label for="{{ form.title.id_for_label }}" class="field-label">

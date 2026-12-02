@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Quiz - {{ module.title }} | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .quiz-manage-wrap {
+        max-width: 960px;
+        margin: 2.5rem auto 4rem;
+    }
+    .quiz-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+        gap: 1.75rem;
+        align-items: start;
+    }
+    .quiz-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.75rem;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 1.5rem;
+    }
+    .quiz-card h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .form-group {
+        margin-bottom: 1rem;
+    }
+    .form-group label {
+        display: block;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.35rem;
+    }
+    .form-control {
+        width: 100%;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font: inherit;
+    }
+    .question-box {
+        padding: 1.15rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--bg-body);
+        margin-bottom: 1rem;
+    }
+    .choice-list {
+        list-style: none;
+        display: grid;
+        gap: 0.35rem;
+        margin-top: 0.65rem;
+    }
+    .choice-item {
+        padding: 0.45rem 0.7rem;
+        border-radius: var(--radius-sm);
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        font-size: 0.9rem;
+    }
+    .choice-item.correct {
+        border-color: var(--success-border);
+        background: var(--success-bg);
+        color: #15803d;
+        font-weight: 700;
+    }
+    .errorlist {
+        list-style: none;
+        color: var(--danger);
+        font-size: 0.84rem;
+        margin-top: 0.25rem;
+    }
+    @media (max-width: 820px) {
+        .quiz-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="quiz-manage-wrap">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+            <div>
+                <a href="{% url 'courses:manage_course_contents' course.pk %}" style="font-size: 0.9rem; font-weight: 600;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Manage Course Content
+                </a>
+                <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--dark); margin-top: 0.35rem;">
+                    Module Quiz: {{ module.title }}
+                </h1>
+                <p style="color: var(--text-muted); margin: 0;">Course: {{ course.title }}</p>
+            </div>
+            {% if quiz %}
+                <a href="{% url 'courses:take_quiz' course.pk quiz.pk %}" class="btn btn-outline btn-sm">
+                    <i class="fa-solid fa-eye"></i> Preview Quiz
+                </a>
+            {% endif %}
+        </div>
+
+        <div class="quiz-grid">
+            <div>
+                <div class="quiz-card">
+                    <h2>{% if quiz %}Quiz Settings{% else %}Create Module Quiz{% endif %}</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        {% for field in quiz_form %}
+                            <div class="form-group">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}{{ field.errors }}{% endif %}
+                            </div>
+                        {% endfor %}
+                        <button type="submit" name="save_quiz" value="1" class="btn btn-primary" style="width: 100%;">
+                            <i class="fa-solid fa-floppy-disk"></i> {% if quiz %}Update Quiz Settings{% else %}Create Quiz{% endif %}
+                        </button>
+                    </form>
+                </div>
+
+                {% if quiz %}
+                <div class="quiz-card">
+                    <h2>Add Multiple-Choice Question</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        {% for field in question_form %}
+                            <div class="form-group">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}{{ field.errors }}{% endif %}
+                            </div>
+                        {% endfor %}
+                        <button type="submit" name="add_question" value="1" class="btn btn-success" style="width: 100%;">
+                            <i class="fa-solid fa-plus"></i> Add Question
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="quiz-card">
+                <h2>Questions ({{ questions|length }})</h2>
+                {% if not quiz %}
+                    <p style="color: var(--text-muted);">Create the quiz settings first on the left to start adding multiple-choice questions.</p>
+                {% elif questions %}
+                    {% for q in questions %}
+                        <div class="question-box">
+                            <div style="display: flex; justify-content: space-between; align-items: start; gap: 0.75rem;">
+                                <strong>Q{{ forloop.counter }}. {{ q.text }}</strong>
+                                <form method="post" action="{% url 'courses:delete_quiz_question' course.pk module.pk q.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger); border-color: var(--danger-border);">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            <ul class="choice-list">
+                                {% for choice in q.choices.all %}
+                                    <li class="choice-item {% if choice.is_correct %}correct{% endif %}">
+                                        {{ choice.text }}
+                                        {% if choice.is_correct %}
+                                            <span style="margin-left: 0.4rem;">(Correct)</span>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-muted);">No questions added yet. Add your first question using the form.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

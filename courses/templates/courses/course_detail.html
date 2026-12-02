@@ -10,6 +10,7 @@
         padding: 2.75rem 0 3rem;
         margin-bottom: 2.5rem;
     }
+
     .back-link {
         display: inline-flex;
         align-items: center;
@@ -20,10 +21,12 @@
         margin-bottom: 1.25rem;
         text-decoration: none;
     }
+
     .back-link:hover {
         color: #bfdbfe;
         text-decoration: underline;
     }
+
     .hero-category {
         color: #60a5fa;
         font-size: 0.82rem;
@@ -32,6 +35,7 @@
         text-transform: uppercase;
         margin-bottom: 0.5rem;
     }
+
     .detail-hero h1 {
         font-size: clamp(2rem, 4.5vw, 3rem);
         font-weight: 800;
@@ -39,6 +43,7 @@
         line-height: 1.15;
         margin-bottom: 1rem;
     }
+
     .hero-meta {
         display: flex;
         flex-wrap: wrap;
@@ -47,12 +52,14 @@
         color: #cbd5e1;
         font-size: 0.95rem;
     }
+
     .detail-grid {
         display: grid;
         grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.75fr);
         gap: 2.5rem;
         align-items: start;
     }
+
     .detail-panel {
         background: #ffffff;
         border: 1px solid var(--border-color);
@@ -61,6 +68,7 @@
         box-shadow: var(--shadow-sm);
         margin-bottom: 2rem;
     }
+
     .detail-panel h2 {
         font-size: 1.4rem;
         font-weight: 700;
@@ -69,11 +77,13 @@
         padding-bottom: 0.75rem;
         border-bottom: 1px solid var(--border-light);
     }
+
     .description {
         color: var(--text-main);
         font-size: 1.05rem;
         line-height: 1.8;
     }
+
     .course-facts {
         background: #ffffff;
         border: 1px solid var(--border-color);
@@ -83,6 +93,7 @@
         position: sticky;
         top: 5.5rem;
     }
+
     .course-facts h2 {
         font-size: 1.3rem;
         font-weight: 700;
@@ -91,15 +102,18 @@
         padding-bottom: 0.75rem;
         border-bottom: 1px solid var(--border-light);
     }
+
     .facts-list {
         display: grid;
         gap: 1.2rem;
         margin: 0;
     }
+
     .facts-list div {
         display: grid;
         gap: 0.25rem;
     }
+
     .facts-list dt {
         color: var(--text-muted);
         font-size: 0.8rem;
@@ -107,22 +121,26 @@
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
+
     .facts-list dd {
         margin: 0;
         font-weight: 600;
         color: var(--dark);
         font-size: 1.05rem;
     }
+
     .facts-list dd.price {
         font-size: 1.75rem;
         font-weight: 800;
         color: var(--primary);
     }
+
     .curriculum-list {
         list-style: none;
         display: grid;
         gap: 0.75rem;
     }
+
     .curriculum-item {
         display: flex;
         justify-content: space-between;
@@ -132,11 +150,13 @@
         border-radius: var(--radius-md);
         background: var(--bg-body);
     }
+
     .curriculum-title-wrap {
         display: flex;
         align-items: center;
         gap: 0.85rem;
     }
+
     .curriculum-number {
         width: 1.85rem;
         height: 1.85rem;
@@ -149,16 +169,19 @@
         font-size: 0.8rem;
         font-weight: 700;
     }
+
     .btn-block {
         width: 100%;
         min-height: 3rem;
         font-size: 1rem;
         font-weight: 700;
     }
+
     @media (max-width: 860px) {
         .detail-grid {
             grid-template-columns: 1fr;
         }
+
         .course-facts {
             position: static;
         }
@@ -174,8 +197,16 @@
         <h1>{{ course.title }}</h1>
         <div class="hero-meta">
             <span><i class="fa-solid fa-graduation-cap"></i> {{ course.get_level_display }} Level</span>
-            <span><i class="fa-solid fa-chalkboard-user"></i> By {{ course.instructor.name|default:"CourseSphere Faculty" }}</span>
-            <span><i class="fa-solid fa-layer-group"></i> {{ contents.count }} Lesson{{ contents.count|pluralize }}</span>
+            <span><i class="fa-solid fa-chalkboard-user"></i> By {{ course.instructor.name|default:"CourseSphere
+                Faculty" }}</span>
+            <span><i class="fa-solid fa-layer-group"></i> {{ contents.count }} Lesson{{ contents.count|pluralize
+                }}</span>
+            {% if review_count %}
+            <span style="color: #fbbf24; font-weight: 700;">
+                <i class="fa-solid fa-star"></i> {{ average_rating|floatformat:1 }} ({{ review_count }} review{{
+                review_count|pluralize }})
+            </span>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -194,29 +225,157 @@
             <!-- Course Syllabus / Curriculum -->
             <section class="detail-panel">
                 <h2>Course Curriculum ({{ contents.count }} Lesson{{ contents.count|pluralize }})</h2>
-                {% if contents %}
+                {% if modules or unassigned_lessons %}
+                {% for module in modules %}
+                <div style="margin-bottom: 1.5rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+                        <div>
+                            <strong style="color: var(--dark); font-size: 1.05rem;">Module {{ module.position }}: {{
+                                module.title }}</strong>
+                            {% if module.description %}
+                            <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0.2rem 0 0;">{{
+                                module.description }}</p>
+                            {% endif %}
+                        </div>
+                        {% if module.quiz %}
+                        <span class="role-badge instructor" style="font-size: 0.72rem;">
+                            <i class="fa-solid fa-clipboard-question"></i> Quiz Included
+                        </span>
+                        {% endif %}
+                    </div>
                     <ul class="curriculum-list">
-                        {% for content in contents %}
-                            <li class="curriculum-item">
-                                <div class="curriculum-title-wrap">
-                                    <span class="curriculum-number">{{ forloop.counter }}</span>
-                                    <strong style="color: var(--dark);">{{ content.title }}</strong>
-                                </div>
-                                <div style="display: flex; gap: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
-                                    {% if content.video_url %}
-                                        <span title="Video Lesson"><i class="fa-solid fa-circle-play" style="color: var(--primary);"></i> Video</span>
-                                    {% endif %}
-                                    {% if content.notes_file %}
-                                        <span title="Downloadable Notes"><i class="fa-solid fa-file-arrow-down" style="color: var(--success);"></i> Notes</span>
-                                    {% endif %}
-                                </div>
-                            </li>
+                        {% for content in module.lessons.all %}
+                        <li class="curriculum-item">
+                            <div class="curriculum-title-wrap">
+                                <span class="curriculum-number">{{ forloop.counter }}</span>
+                                <strong style="color: var(--dark);">{{ content.title }}</strong>
+                            </div>
+                            <div style="display: flex; gap: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+                                {% if content.video_url %}
+                                <span title="Video Lesson"><i class="fa-solid fa-circle-play"
+                                        style="color: var(--primary);"></i> Video</span>
+                                {% endif %}
+                                {% if content.notes_file %}
+                                <span title="Downloadable Notes"><i class="fa-solid fa-file-arrow-down"
+                                        style="color: var(--success);"></i> Notes</span>
+                                {% endif %}
+                            </div>
+                        </li>
+                        {% empty %}
+                        <li class="curriculum-item" style="color: var(--text-muted); font-size: 0.9rem;">No lessons in
+                            this module yet.</li>
                         {% endfor %}
                     </ul>
+                </div>
+                {% endfor %}
+
+                {% if unassigned_lessons %}
+                {% if modules %}
+                <strong
+                    style="color: var(--dark); font-size: 1.05rem; display: block; margin-bottom: 0.65rem;">Additional
+                    Lessons</strong>
+                {% endif %}
+                <ul class="curriculum-list">
+                    {% for content in unassigned_lessons %}
+                    <li class="curriculum-item">
+                        <div class="curriculum-title-wrap">
+                            <span class="curriculum-number">{{ forloop.counter }}</span>
+                            <strong style="color: var(--dark);">{{ content.title }}</strong>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+                            {% if content.video_url %}
+                            <span title="Video Lesson"><i class="fa-solid fa-circle-play"
+                                    style="color: var(--primary);"></i> Video</span>
+                            {% endif %}
+                            {% if content.notes_file %}
+                            <span title="Downloadable Notes"><i class="fa-solid fa-file-arrow-down"
+                                    style="color: var(--success);"></i> Notes</span>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
                 {% else %}
-                    <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
-                        Curriculum lessons and lecture materials are being uploaded by the instructor.
-                    </p>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+                    Curriculum lessons and lecture materials are being uploaded by the instructor.
+                </p>
+                {% endif %}
+            </section>
+
+            <!-- Student Reviews & Ratings -->
+            <section class="detail-panel" aria-labelledby="reviews-heading">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
+                    <h2 id="reviews-heading" style="margin: 0; padding: 0; border: 0;">Student Reviews</h2>
+                    {% if review_count %}
+                    <span style="font-weight: 800; color: #d97706; font-size: 1.05rem;">
+                        <i class="fa-solid fa-star"></i> {{ average_rating|floatformat:1 }} / 5.0 ({{ review_count }}
+                        review{{ review_count|pluralize }})
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if is_enrolled %}
+                <form method="post" action="{% url 'courses:submit_course_review' course.pk %}"
+                    style="padding: 1.25rem; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+                    {% csrf_token %}
+                    <strong style="display: block; color: var(--dark); margin-bottom: 0.75rem;">
+                        {% if student_review %}Update your review{% else %}Rate this course{% endif %}
+                    </strong>
+                    <div style="display: grid; gap: 0.85rem;">
+                        <div>
+                            <label for="{{ review_form.rating.id_for_label }}"
+                                style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.3rem;">Star
+                                Rating</label>
+                            {{ review_form.rating }}
+                        </div>
+                        <div>
+                            <label for="{{ review_form.comment.id_for_label }}"
+                                style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.3rem;">Review
+                                Comment</label>
+                            {{ review_form.comment }}
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-star"></i> {% if student_review %}Update Review{% else %}Submit
+                                Review{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                {% endif %}
+
+                {% if reviews %}
+                <div style="display: grid; gap: 1rem;">
+                    {% for review in reviews %}
+                    <article
+                        style="padding: 1rem 1.15rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: #fff;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem;">
+                            <strong style="color: var(--dark);">{{ review.student.name }}</strong>
+                            <span style="color: #d97706; font-weight: 700; font-size: 0.9rem;">
+                                {% for _ in "12345" %}
+                                {% if forloop.counter <= review.rating %} <i class="fa-solid fa-star"></i>
+                                    {% else %}
+                                    <i class="fa-regular fa-star"></i>
+                                    {% endif %}
+                                    {% endfor %}
+                            </span>
+                        </div>
+                        {% if review.comment %}
+                        <p style="margin: 0.25rem 0 0.4rem; color: var(--text-main); line-height: 1.6;">{{
+                            review.comment }}</p>
+                        {% endif %}
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">{{ review.created_at|date:"M j, Y"
+                            }}</span>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="color: var(--text-muted); margin: 0;">No reviews yet. Be the first enrolled student to review
+                    this course!</p>
                 {% endif %}
             </section>
         </div>
@@ -233,25 +392,25 @@
                     <dt>Instructor</dt>
                     <dd>
                         {% if course.instructor %}
-                            {{ course.instructor.name }}
+                        {{ course.instructor.name }}
                         {% else %}
-                            Instructor to be announced
+                        Instructor to be announced
                         {% endif %}
                     </dd>
                 </div>
                 {% if course.instructor and course.instructor.specialization %}
-                    <div>
-                        <dt>Instructor specialization</dt>
-                        <dd>{{ course.instructor.specialization }}</dd>
-                    </div>
+                <div>
+                    <dt>Instructor specialization</dt>
+                    <dd>{{ course.instructor.specialization }}</dd>
+                </div>
                 {% endif %}
                 <div>
                     <dt>Price</dt>
                     <dd class="price">
                         {% if course.price == 0 %}
-                            Free
+                        Free
                         {% else %}
-                            {{ course.price|floatformat:2 }}
+                        {{ course.price|floatformat:2 }}
                         {% endif %}
                     </dd>
                 </div>
@@ -259,39 +418,41 @@
 
             <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-light);">
                 {% if is_enrolled %}
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                        <div class="alert alert-success" style="margin-bottom: 0.5rem; font-size: 0.88rem;">
-                            <i class="fa-solid fa-circle-check"></i> You are enrolled in this course!
-                        </div>
-                        <a href="{% url 'courses:course_learn' course.pk %}" class="btn btn-primary btn-block">
-                            <i class="fa-solid fa-play"></i> Go to Classroom &rarr;
-                        </a>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div class="alert alert-success" style="margin-bottom: 0.5rem; font-size: 0.88rem;">
+                        <i class="fa-solid fa-circle-check"></i> You are enrolled in this course!
                     </div>
-                {% elif course.price == 0 %}
-                    <a href="{% url 'courses:enroll_free' course.pk %}" class="btn btn-success btn-block">
-                        <i class="fa-solid fa-bolt"></i> Enroll for Free Now
+                    <a href="{% url 'courses:course_learn' course.pk %}" class="btn btn-primary btn-block">
+                        <i class="fa-solid fa-play"></i> Go to Classroom &rarr;
                     </a>
+                </div>
+                {% elif course.price == 0 %}
+                <a href="{% url 'courses:enroll_free' course.pk %}" class="btn btn-success btn-block">
+                    <i class="fa-solid fa-bolt"></i> Enroll for Free Now
+                </a>
                 {% elif in_cart %}
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                        <a href="{% url 'courses:cart' %}" class="btn btn-primary btn-block">
-                            View in cart &rarr;
-                        </a>
-                        <form method="post" action="{% url 'courses:remove_course_from_cart' course.pk %}" style="margin: 0;">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{{ request.path }}">
-                            <button type="submit" class="btn btn-secondary btn-block" style="color: var(--danger); border-color: var(--danger-border);">
-                                <i class="fa-solid fa-trash-can"></i> Remove from cart
-                            </button>
-                        </form>
-                    </div>
-                {% else %}
-                    <form class="cart-form" method="post" action="{% url 'courses:add_to_cart' course.pk %}">
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <a href="{% url 'courses:cart' %}" class="btn btn-primary btn-block">
+                        View in cart &rarr;
+                    </a>
+                    <form method="post" action="{% url 'courses:remove_course_from_cart' course.pk %}"
+                        style="margin: 0;">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ request.path }}">
-                        <button type="submit" class="btn btn-primary btn-block">
-                            <i class="fa-solid fa-cart-shopping"></i> Add to cart
+                        <button type="submit" class="btn btn-secondary btn-block"
+                            style="color: var(--danger); border-color: var(--danger-border);">
+                            <i class="fa-solid fa-trash-can"></i> Remove from cart
                         </button>
                     </form>
+                </div>
+                {% else %}
+                <form class="cart-form" method="post" action="{% url 'courses:add_to_cart' course.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fa-solid fa-cart-shopping"></i> Add to cart
+                    </button>
+                </form>
                 {% endif %}
             </div>
         </aside>

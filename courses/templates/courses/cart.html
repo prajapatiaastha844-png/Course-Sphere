@@ -141,9 +141,31 @@
                 {% endfor %}
             </div>
 
-            <div class="cart-summary">
+            <div class="cart-summary" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end;">
                 <div>
-                    <span style="color: var(--text-muted); font-size: 0.95rem;">Total Items: {{ cart_items|length }}</span>
+                    {% if applied_promo %}
+                        <div style="display: inline-flex; align-items: center; gap: 0.65rem; padding: 0.5rem 0.85rem; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: var(--radius-sm); margin-bottom: 1rem;">
+                            <span style="color: #15803d; font-size: 0.88rem; font-weight: 700;">
+                                <i class="fa-solid fa-tag"></i> Promo {{ applied_promo.code }} ({{ applied_promo.discount_percent }}% off)
+                            </span>
+                            <form method="post" action="{% url 'courses:remove_promo_code' %}" style="margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" style="border: 0; background: none; color: var(--danger); font-weight: 700; cursor: pointer; font-size: 0.82rem;">Remove</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <form method="post" action="{% url 'courses:apply_promo_code' %}" style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <input type="text" name="code" placeholder="Promo code (e.g. SAVE20)" aria-label="Promo code" style="padding: 0.55rem 0.8rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font: inherit; min-width: 210px;">
+                            <button type="submit" class="btn btn-secondary btn-sm">Apply Promo</button>
+                        </form>
+                    {% endif %}
+                    <span style="color: var(--text-muted); font-size: 0.95rem; display: block;">Total Items: {{ cart_items|length }} &middot; Subtotal: ₹{{ subtotal|floatformat:2 }}</span>
+                    {% if discount_amount > 0 %}
+                        <span style="color: var(--success); font-size: 0.92rem; font-weight: 700; display: block; margin-top: 0.2rem;">Promo Discount: -₹{{ discount_amount|floatformat:2 }}</span>
+                    {% endif %}
                     <h3>Total: ${{ total_price|floatformat:2 }}</h3>
                 </div>
                 <a href="{% url 'courses:checkout' %}" class="btn btn-primary btn-lg">

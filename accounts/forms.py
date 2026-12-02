@@ -46,6 +46,11 @@ class AccountRegistrationForm(UserCreationForm):
 
 class StudentRegistrationForm(AccountRegistrationForm):
     student_id = forms.CharField(max_length=50)
+    image = forms.ImageField(
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
+        required=False,
+        label="Profile Picture",
+    )
 
     def clean_student_id(self):
         student_id = self.cleaned_data["student_id"]
@@ -57,6 +62,11 @@ class StudentRegistrationForm(AccountRegistrationForm):
 class InstructorRegistrationForm(AccountRegistrationForm):
     employee_id = forms.CharField(max_length=50)
     specialization = forms.CharField(max_length=100)
+    image = forms.ImageField(
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
+        required=False,
+        label="Profile Picture",
+    )
 
     def clean_employee_id(self):
         employee_id = self.cleaned_data["employee_id"]
@@ -68,7 +78,7 @@ class InstructorRegistrationForm(AccountRegistrationForm):
 class AdminRegistrationForm(forms.ModelForm):
     class Meta:
         model = Admin
-        fields = ("name", "email")
+        fields = ("name", "email", "image")
 
     def clean_email(self):
         email = self.cleaned_data["email"]
@@ -217,7 +227,7 @@ class PersonAdminForm(forms.ModelForm):
 class AdminStudentForm(PersonAdminForm):
     class Meta:
         model = Student
-        fields = ("name", "email", "student_id")
+        fields = ("name", "email", "student_id", "image")
 
 
 class StudentProfileForm(PersonAdminForm):
@@ -225,10 +235,11 @@ class StudentProfileForm(PersonAdminForm):
 
     class Meta:
         model = Student
-        fields = ("name", "email")
+        fields = ("name", "email", "image")
         labels = {
             "name": "Full Name",
             "email": "Email Address",
+            "image": "Profile Picture",
         }
         widgets = {
             "name": forms.TextInput(
@@ -245,13 +256,19 @@ class StudentProfileForm(PersonAdminForm):
                     "required": True,
                 }
             ),
+            "image": forms.ClearableFileInput(
+                attrs={
+                    "class": "form-control",
+                    "accept": "image/*",
+                }
+            ),
         }
 
 
 class AdminInstructorForm(PersonAdminForm):
     class Meta:
         model = Instructor
-        fields = ("name", "email", "employee_id", "specialization")
+        fields = ("name", "email", "employee_id", "specialization", "image")
 
 
 class ForgotPasswordForm(forms.Form):

@@ -1,8 +1,19 @@
 from decimal import Decimal
 from django import forms
 from django.core.exceptions import ValidationError
+from django.contrib.auth import get_user_model
 
-from .models import Course, CourseContent, Order
+from .models import (
+    Course,
+    CourseContent,
+    CourseModule,
+    CourseReview,
+    LessonComment,
+    Order,
+    Quiz,
+)
+from accounts.models import Enrollment
+from .models import ContactMessage
 from .validators import (
     ALLOWED_NOTES_EXTENSIONS,
     validate_notes_file_extension,
@@ -99,8 +110,13 @@ class CourseContentForm(forms.ModelForm):
 
     class Meta:
         model = CourseContent
-        fields = ["title", "content", "notes_file", "video_url", "position"]
+        fields = ["module", "title", "content", "notes_file", "video_url", "position"]
         widgets = {
+            "module": forms.Select(
+                attrs={
+                    "class": "form-control",
+                }
+            ),
             "title": forms.TextInput(
                 attrs={
                     "class": "form-control form-control-lg",
@@ -128,16 +144,30 @@ class CourseContentForm(forms.ModelForm):
             ),
         }
         labels = {
+            "module": "Module / Section (Optional)",
             "content": "Lecture Content / Notes",
             "notes_file": "Notes file (PDF, DOC, DOCX, or TXT)",
             "video_url": "Video URL",
             "position": "Lesson position",
         }
         help_texts = {
+            "module": "Group this lesson under a course module.",
             "notes_file": "Allowed formats: PDF, DOC, DOCX, TXT. Maximum file size: 10 MB.",
             "video_url": "Direct video link or YouTube lecture URL.",
             "position": "Order in which this lesson appears in the syllabus (e.g. 1, 2, 3).",
         }
+
+    def __init__(self, *args, course=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["module"].required = False
+        self.fields["module"].empty_label = "No module (General)"
+        target_course = course or getattr(self.instance, "course", None)
+        if target_course is not None:
+            self.fields["module"].queryset = CourseModule.objects.filter(
+                course=target_course
+            )
+        else:
+            self.fields["module"].queryset = CourseModule.objects.none()
 
     def clean(self):
         cleaned_data = super().clean()
@@ -159,6 +189,186 @@ class CourseContentForm(forms.ModelForm):
         return notes_file
 
 
+class CourseModuleForm(forms.ModelForm):
+    class Meta:
+        model = CourseModule
+        fields = ["title", "description", "position"]
+        widgets = {
+            "title": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "e.g. Module 1: Fundamentals",
+                    "required": True,
+                }
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Brief overview of what this module covers...",
+                }
+            ),
+            "position": forms.NumberInput(
+                attrs={
+                    "class": "form-control",
+                    "min": "0",
+                    "placeholder": "1",
+                }
+            ),
+        }
+
+
+class PromoCodeApplyForm(forms.Form):
+    code = forms.CharField(
+        max_length=50,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Enter promo code (e.g. SAVE20)",
+            }
+        ),
+    )
+
+
+class QuizForm(forms.ModelForm):
+    class Meta:
+        model = Quiz
+        fields = ["title", "pass_score"]
+        widgets = {
+            "title": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "e.g. Module 1 Checkpoint Quiz",
+                    "required": True,
+                }
+            ),
+            "pass_score": forms.NumberInput(
+                attrs={
+                    "class": "form-control",
+                    "min": "1",
+                    "max": "100",
+                }
+            ),
+        }
+        labels = {
+            "title": "Quiz Title",
+            "pass_score": "Passing Score (%)",
+        }
+
+    def clean_pass_score(self):
+        score = self.cleaned_data.get("pass_score")
+        if score is not None and not (1 <= score <= 100):
+            raise ValidationError("Passing score must be between 1 and 100.")
+        return score
+
+
+class QuizQuestionForm(forms.Form):
+    text = forms.CharField(
+        label="Question",
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-control",
+                "rows": 3,
+                "placeholder": "Enter the multiple-choice question...",
+                "required": True,
+            }
+        ),
+    )
+    position = forms.IntegerField(
+        min_value=0,
+        initial=1,
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": "0"}),
+    )
+    choice_1 = forms.CharField(
+        max_length=300,
+        label="Option A",
+        widget=forms.TextInput(attrs={"class": "form-control", "required": True}),
+    )
+    choice_2 = forms.CharField(
+        max_length=300,
+        label="Option B",
+        widget=forms.TextInput(attrs={"class": "form-control", "required": True}),
+    )
+    choice_3 = forms.CharField(
+        max_length=300,
+        required=False,
+        label="Option C (Optional)",
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+    choice_4 = forms.CharField(
+        max_length=300,
+        required=False,
+        label="Option D (Optional)",
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+    correct_choice = forms.ChoiceField(
+        label="Correct Option",
+        choices=[
+            ("1", "Option A"),
+            ("2", "Option B"),
+            ("3", "Option C"),
+            ("4", "Option D"),
+        ],
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        selected = cleaned_data.get("correct_choice")
+        if selected:
+            choice_text = (cleaned_data.get(f"choice_{selected}") or "").strip()
+            if not choice_text:
+                self.add_error(
+                    "correct_choice",
+                    "The selected correct option cannot be empty.",
+                )
+        return cleaned_data
+
+
+class CourseReviewForm(forms.ModelForm):
+    rating = forms.TypedChoiceField(
+        coerce=int,
+        choices=[
+            (5, "5 Stars - Excellent"),
+            (4, "4 Stars - Very Good"),
+            (3, "3 Stars - Good"),
+            (2, "2 Stars - Fair"),
+            (1, "1 Star - Poor"),
+        ],
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+
+    class Meta:
+        model = CourseReview
+        fields = ["rating", "comment"]
+        widgets = {
+            "comment": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Share your experience with this course...",
+                }
+            ),
+        }
+
+
+class LessonCommentForm(forms.ModelForm):
+    class Meta:
+        model = LessonComment
+        fields = ["body"]
+        labels = {"body": "Question or Reply"}
+        widgets = {
+            "body": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Ask the instructor a question or reply to a thread...",
+                    "required": True,
+                }
+            ),
+        }
+
+
 class AdminCourseForm(CourseForm):
     class Meta(CourseForm.Meta):
         fields = (*CourseForm.Meta.fields, "instructor")
@@ -173,3 +383,64 @@ class AdminOrderForm(forms.ModelForm):
 class AdminOrderCreateForm(AdminOrderForm):
     class Meta(AdminOrderForm.Meta):
         fields = ("student", *AdminOrderForm.Meta.fields)
+
+
+class ContactMessageForm(forms.ModelForm):
+    """Form for students to contact instructors."""
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user.is_authenticated and not user.is_staff:
+            # Get courses the student is enrolled in
+            student_profile = (
+                Student.objects.filter(user=user)
+                .select_related("user")
+                .first()
+            )
+            if student_profile:
+                enrolled_course_ids = Enrollment.objects.filter(
+                    student=student_profile
+                ).values_list("course_id", flat=True)
+                self.fields["course"].queryset = Course.objects.filter(
+                    pk__in=enrolled_course_ids
+                )
+            else:
+                self.fields["course"].queryset = Course.objects.none()
+        else:
+            self.fields["course"].queryset = Course.objects.none()
+
+    class Meta:
+        model = ContactMessage
+        fields = ("course", "subject", "message", "priority")
+        labels = {
+            "course": "Course (optional)",
+            "subject": "Subject",
+            "message": "Message",
+            "priority": "Priority",
+        }
+        widgets = {
+            "course": forms.ModelChoiceField(
+                queryset=Course.objects.none(),
+                required=False,
+                widget=forms.Select(attrs={"class": "form-control"}),
+            ),
+            "subject": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "e.g. Question about course content",
+                }
+            ),
+            "message": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 5,
+                    "placeholder": "Write your message to the instructor...",
+                    "required": True,
+                }
+            ),
+            "priority": forms.Select(
+                attrs={
+                    "class": "form-control",
+                }
+            ),
+        }

@@ -22,7 +22,7 @@ from django.utils.crypto import salted_hmac
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from courses.models import Course, Order
+from courses.models import Course, CourseCertificate, LessonProgress, Order
 
 from .forms import (
     AdminCourseForm,
@@ -102,7 +102,7 @@ def _create_registered_profile(form, profile_model):
         "name": form.cleaned_data["name"],
         "email": form.cleaned_data["username"],
     }
-    for field in ("student_id", "employee_id", "specialization"):
+    for field in ("student_id", "employee_id", "specialization", "image"):
         if field in form.cleaned_data:
             profile_fields[field] = form.cleaned_data[field]
     profile_model.objects.create(**profile_fields)
@@ -740,9 +740,43 @@ def dashboard(request):
     if isinstance(profile, Instructor):
         context["courses"] = profile.courses.all()
     elif isinstance(profile, Student):
+        enrollments = list(
+            Enrollment.objects.filter(student=profile).select_related("course__instructor")
+        )
+        enrolled_courses = [e.course for e in enrollments]
+        completed_lessons_by_course = {}
+        for course_id in LessonProgress.objects.filter(
+            student=profile, lesson__course__in=enrolled_courses
+        ).values_list("lesson__course_id", flat=True):
+            completed_lessons_by_course[course_id] = (
+                completed_lessons_by_course.get(course_id, 0) + 1
+            )
+        certificates_by_course = {
+            cert.course_id: cert
+            for cert in CourseCertificate.objects.filter(
+                student=profile, course__in=enrolled_courses
+            )
+        }
+        enrollment_cards = []
+        for course in enrolled_courses:
+            total_lessons = course.contents.count()
+            completed_count = completed_lessons_by_course.get(course.pk, 0)
+            progress_percent = (
+                int((completed_count * 100) / total_lessons) if total_lessons > 0 else 0
+            )
+            enrollment_cards.append(
+                {
+                    "course": course,
+                    "completed_count": completed_count,
+                    "total_lessons": total_lessons,
+                    "progress_percent": progress_percent,
+                    "certificate": certificates_by_course.get(course.pk),
+                }
+            )
         context["cart_items"] = profile.cart_items.select_related("course")
-        context["enrolled_courses"] = profile.enrolled_courses.all().select_related("instructor")
-        context["enrollments"] = Enrollment.objects.filter(student=profile).select_related("course__instructor")
+        context["enrolled_courses"] = enrolled_courses
+        context["enrollments"] = enrollments
+        context["enrollment_cards"] = enrollment_cards
     elif request.user.is_staff:
         successful_orders = Order.objects.filter(status=Order.Status.SUCCESS)
         user_model = get_user_model()
@@ -808,7 +842,7 @@ def student_profile(request):
 def student_profile_edit(request):
     """Allow the signed-in student to update their profile details."""
     student = _get_student_profile(request)
-    form = StudentProfileForm(request.POST or None, instance=student)
+    form = StudentProfileForm(request.POST or None, request.FILES or None, instance=student)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             _save_profile_with_user_sync(form)

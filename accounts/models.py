@@ -1,3 +1,12 @@
+import os
+
+def profile_image_path(instance, filename):
+    """Upload path for profile images: media/profile_images/<username>/<filename>"""
+    ext = filename.split(".")[-1] if "." in filename else "jpg"
+    safe_filename = f"profile_{instance.user.pk}.{ext}"
+    return os.path.join("profile_images", str(instance.user.pk), safe_filename)
+
+
 from django.conf import settings
 from django.db import models
 
@@ -25,6 +34,12 @@ class Person(models.Model):
     )
     name = models.CharField(max_length=150)
     email = models.EmailField(unique=True)
+    image = models.ImageField(
+        upload_to=profile_image_path,
+        null=True,
+        blank=True,
+        verbose_name="Profile picture",
+    )
 
     class Meta:
         abstract = True
