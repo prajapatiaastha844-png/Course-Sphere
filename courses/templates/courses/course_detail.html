@@ -197,14 +197,11 @@
         <h1>{{ course.title }}</h1>
         <div class="hero-meta">
             <span><i class="fa-solid fa-graduation-cap"></i> {{ course.get_level_display }} Level</span>
-            <span><i class="fa-solid fa-chalkboard-user"></i> By {{ course.instructor.name|default:"CourseSphere
-                Faculty" }}</span>
-            <span><i class="fa-solid fa-layer-group"></i> {{ contents.count }} Lesson{{ contents.count|pluralize
-                }}</span>
+            <span><i class="fa-solid fa-chalkboard-user"></i> By {{ course.instructor.name|default:"CourseSphere Faculty" }}</span>
+            <span><i class="fa-solid fa-layer-group"></i> {{ contents.count }} Lesson{{ contents.count|pluralize }}</span>
             {% if review_count %}
             <span style="color: #fbbf24; font-weight: 700;">
-                <i class="fa-solid fa-star"></i> {{ average_rating|floatformat:1 }} ({{ review_count }} review{{
-                review_count|pluralize }})
+                <i class="fa-solid fa-star"></i> {{ average_rating|floatformat:1 }} ({{ review_count }} review{{ review_count|pluralize }})
             </span>
             {% endif %}
         </div>
@@ -231,11 +228,9 @@
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
                         <div>
-                            <strong style="color: var(--dark); font-size: 1.05rem;">Module {{ module.position }}: {{
-                                module.title }}</strong>
+                            <strong style="color: var(--dark); font-size: 1.05rem;">Module {{ module.position }}: {{ module.title }}</strong>
                             {% if module.description %}
-                            <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0.2rem 0 0;">{{
-                                module.description }}</p>
+                            <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0.2rem 0 0;">{{ module.description }}</p>
                             {% endif %}
                         </div>
                         {% if module.quiz %}
@@ -365,11 +360,9 @@
                             </span>
                         </div>
                         {% if review.comment %}
-                        <p style="margin: 0.25rem 0 0.4rem; color: var(--text-main); line-height: 1.6;">{{
-                            review.comment }}</p>
+                        <p style="margin: 0.25rem 0 0.4rem; color: var(--text-main); line-height: 1.6;">{{ review.comment }}</p>
                         {% endif %}
-                        <span style="font-size: 0.78rem; color: var(--text-muted);">{{ review.created_at|date:"M j, Y"
-                            }}</span>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">{{ review.created_at|date:"M j, Y" }}</span>
                     </article>
                     {% endfor %}
                 </div>
@@ -425,6 +418,11 @@
                     <a href="{% url 'courses:course_learn' course.pk %}" class="btn btn-primary btn-block">
                         <i class="fa-solid fa-play"></i> Go to Classroom &rarr;
                     </a>
+                    {% if course.instructor %}
+                    <a href="{% url 'courses:contact_instructor' course.pk %}" class="btn btn-secondary btn-block">
+                        <i class="fa-solid fa-envelope"></i> Contact Instructor
+                    </a>
+                    {% endif %}
                 </div>
                 {% elif course.price == 0 %}
                 <a href="{% url 'courses:enroll_free' course.pk %}" class="btn btn-success btn-block">

@@ -49,6 +49,7 @@
     }
     .stat-icon.courses { background: #eff6ff; color: #2563eb; }
     .stat-icon.published { background: #f0fdf4; color: #16a34a; }
+    .stat-icon.quizzes { background: #fffbeb; color: #d97706; }
     .stat-icon.students { background: #faf5ff; color: #9333ea; }
     .stat-val {
         font-size: 1.75rem;
@@ -161,7 +162,10 @@
                     <i class="fa-solid fa-graduation-cap"></i> Specialization: {{ instructor.specialization }}
                 </span>
             </div>
-            <div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                <a href="{% url 'accounts:instructor_profile' %}" class="btn btn-secondary btn-lg">
+                    <i class="fa-solid fa-id-badge"></i> My Profile
+                </a>
                 <a href="{% url 'courses:add_course' %}" class="btn btn-primary btn-lg">
                     <i class="fa-solid fa-plus-circle"></i> Add New Course
                 </a>
@@ -185,6 +189,20 @@
             <div>
                 <div class="stat-val">{{ published_courses }}</div>
                 <div class="stat-label">Published Courses</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon quizzes"><i class="fa-solid fa-clipboard-question"></i></div>
+            <div>
+                <div class="stat-val">{{ total_quizzes }}</div>
+                <div class="stat-label">Quizzes</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon students"><i class="fa-solid fa-user-graduate"></i></div>
+            <div>
+                <div class="stat-val">{{ enrolled_students_count }}</div>
+                <div class="stat-label">Enrolled Students</div>
             </div>
         </div>
         <div class="stat-card">

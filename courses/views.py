@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
 from django.db.models import Avg, Count, F, Prefetch, Q
@@ -17,6 +18,7 @@ from accounts.models import Student, Enrollment, Instructor
 
 from .certificates import generate_certificate_pdf
 from .forms import (
+    ContactMessageForm,
     CourseContentForm,
     CourseForm,
     CourseModuleForm,
@@ -144,6 +146,13 @@ def instructor_dashboard(request):
     total_courses = courses.count()
     published_courses = courses.filter(is_published=True).count()
     total_enrollments = sum(c.enrollments.count() for c in courses)
+    total_quizzes = Quiz.objects.filter(course__instructor=instructor).count()
+    enrolled_students_count = (
+        Enrollment.objects.filter(course__instructor=instructor)
+        .values("student_id")
+        .distinct()
+        .count()
+    )
     return render(
         request,
         "courses/instructor_dashboard.html",
@@ -153,6 +162,8 @@ def instructor_dashboard(request):
             "total_courses": total_courses,
             "published_courses": published_courses,
             "total_enrollments": total_enrollments,
+            "total_quizzes": total_quizzes,
+            "enrolled_students_count": enrolled_students_count,
         },
     )
 

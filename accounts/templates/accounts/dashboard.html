@@ -150,6 +150,148 @@
         border-radius: var(--radius-md);
         color: var(--text-muted);
     }
+    .dash-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-bottom: 1.5rem;
+    }
+    .dash-tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.65rem 1.1rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: #ffffff;
+        color: var(--text-muted);
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: var(--transition);
+    }
+    .dash-tab-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+    .dash-tab-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+        box-shadow: var(--shadow-sm);
+    }
+    .dash-tab-panel.is-hidden {
+        display: none;
+    }
+    .sent-messages-list {
+        display: grid;
+        gap: 1rem;
+    }
+    .sent-message-item {
+        padding: 1.25rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: #ffffff;
+    }
+    .sent-message-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 0.6rem;
+    }
+    .sent-message-badges {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+    }
+    .msg-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .msg-pill.priority-high {
+        background: var(--danger-bg);
+        color: var(--danger);
+        border: 1px solid var(--danger-border);
+    }
+    .msg-pill.priority-medium {
+        background: var(--warning-bg);
+        color: var(--warning);
+        border: 1px solid var(--warning-border);
+    }
+    .msg-pill.priority-low {
+        background: var(--primary-light);
+        color: var(--primary);
+        border: 1px solid var(--primary-border);
+    }
+    .msg-pill.status-read {
+        background: var(--success-bg);
+        color: var(--success);
+        border: 1px solid var(--success-border);
+    }
+    .msg-pill.status-unread {
+        background: var(--bg-body);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+    }
+    .sent-message-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        margin-bottom: 0.75rem;
+    }
+    .sent-message-body {
+        color: var(--text-main);
+        font-size: 0.95rem;
+        line-height: 1.6;
+        padding: 0.85rem 1rem;
+        background: var(--bg-body);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-light);
+    }
+    .mini-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .mini-stat-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 1rem 1.15rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .mini-stat-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+    }
+    .mini-stat-val {
+        display: block;
+        margin-top: 0.3rem;
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: var(--dark);
+    }
+    @media (max-width: 720px) {
+        .mini-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
     @media (max-width: 860px) {
         .dashboard-grid {
             grid-template-columns: 1fr;
@@ -188,10 +330,61 @@
 
 <div class="container">
     {% if role == "Student" %}
+        <section class="mini-stats-grid" aria-label="Student learning statistics">
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Enrolled Courses</span>
+                <strong class="mini-stat-val">{{ student_stats.enrolled_courses }}</strong>
+            </article>
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Quizzes Taken</span>
+                <strong class="mini-stat-val">{{ student_stats.quizzes_taken }}</strong>
+            </article>
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Lessons Completed</span>
+                <strong class="mini-stat-val">{{ student_stats.lessons_completed }}</strong>
+            </article>
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Certificates</span>
+                <strong class="mini-stat-val">{{ student_stats.certificates }}</strong>
+            </article>
+        </section>
         <div class="dashboard-grid">
             <div class="main-dash-col">
+                <nav class="dash-tabs" role="tablist" aria-label="Student dashboard sections">
+                    <a
+                        href="?tab=courses"
+                        class="dash-tab-btn {% if active_tab == 'courses' %}active{% endif %}"
+                        role="tab"
+                        aria-selected="{% if active_tab == 'courses' %}true{% else %}false{% endif %}"
+                        data-tab-target="courses"
+                    >
+                        <i class="fa-solid fa-book-open"></i>
+                        <span>Enrolled Courses ({{ enrollment_cards|length }})</span>
+                    </a>
+                    <a
+                        href="?tab=cart"
+                        class="dash-tab-btn {% if active_tab == 'cart' %}active{% endif %}"
+                        role="tab"
+                        aria-selected="{% if active_tab == 'cart' %}true{% else %}false{% endif %}"
+                        data-tab-target="cart"
+                    >
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        <span>Cart ({{ cart_items|length }})</span>
+                    </a>
+                    <a
+                        href="?tab=messages"
+                        class="dash-tab-btn {% if active_tab == 'messages' %}active{% endif %}"
+                        role="tab"
+                        aria-selected="{% if active_tab == 'messages' %}true{% else %}false{% endif %}"
+                        data-tab-target="messages"
+                    >
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Sent Messages ({{ sent_messages|length }})</span>
+                    </a>
+                </nav>
+
                 <!-- Enrolled Courses Section -->
-                <div class="dash-card">
+                <div id="tab-panel-courses" class="dash-card dash-tab-panel {% if active_tab != 'courses' %}is-hidden{% endif %}" role="tabpanel">
                     <div class="dash-card-header">
                         <div>
                             <h2>My Enrolled Courses</h2>
@@ -222,7 +415,12 @@
                                     </div>
                                     <div class="course-meta" style="gap: 0.4rem; flex-wrap: wrap;">
                                         <span class="role-badge student" style="font-size: 0.72rem;">{{ item.course.get_level_display }}</span>
-                                        <div style="display: flex; gap: 0.4rem;">
+                                        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                                            {% if item.course.instructor %}
+                                                <a href="{% url 'courses:contact_instructor' item.course.pk %}" class="btn btn-secondary btn-sm" title="Message Instructor">
+                                                    <i class="fa-solid fa-envelope"></i>
+                                                </a>
+                                            {% endif %}
                                             {% if item.certificate or item.progress_percent == 100 and item.total_lessons > 0 %}
                                                 <a href="{% url 'courses:download_certificate' item.course.pk %}" class="btn btn-success btn-sm" title="Download PDF Certificate">
                                                     <i class="fa-solid fa-award"></i> Certificate
@@ -249,7 +447,7 @@
                 </div>
 
                 <!-- Cart Section -->
-                <div class="dash-card">
+                <div id="tab-panel-cart" class="dash-card dash-tab-panel {% if active_tab != 'cart' %}is-hidden{% endif %}" role="tabpanel">
                     <div class="dash-card-header">
                         <h2>Your cart ({{ cart_items|length }})</h2>
                         {% if cart_items %}
@@ -269,7 +467,7 @@
                                         <span style="font-weight: 700; color: var(--dark); font-size: 1rem;">₹{{ item.course.price|floatformat:2 }}</span>
                                         <form method="post" action="{% url 'courses:remove_from_cart' item.pk %}">
                                             {% csrf_token %}
-                                            <input type="hidden" name="next" value="{% url 'accounts:dashboard' %}">
+                                            <input type="hidden" name="next" value="{% url 'accounts:dashboard' %}?tab=cart">
                                             <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger); border-color: var(--danger-border);">
                                                 <i class="fa-solid fa-trash-can"></i> Remove
                                             </button>
@@ -282,6 +480,58 @@
                         <div class="empty-state-box">
                             <i class="fa-solid fa-cart-shopping" style="font-size: 2.2rem; color: var(--text-muted); margin-bottom: 0.75rem;"></i>
                             <p style="margin: 0;">Your cart is empty. Explore our <a href="{% url 'courses:course_list' %}" style="font-weight: 700;">courses catalog</a> to add courses to your cart.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Sent Messages Section -->
+                <div id="tab-panel-messages" class="dash-card dash-tab-panel {% if active_tab != 'messages' %}is-hidden{% endif %}" role="tabpanel">
+                    <div class="dash-card-header">
+                        <div>
+                            <h2>Sent Messages ({{ sent_messages|length }})</h2>
+                            <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">Messages you have sent to course instructors</p>
+                        </div>
+                    </div>
+
+                    {% if sent_messages %}
+                        <div class="sent-messages-list">
+                            {% for msg in sent_messages %}
+                                <article class="sent-message-item">
+                                    <div class="sent-message-top">
+                                        <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark); margin: 0;">
+                                            {{ msg.subject|default:"No subject" }}
+                                        </h3>
+                                        <div class="sent-message-badges">
+                                            <span class="msg-pill priority-{{ msg.priority }}">{{ msg.get_priority_display }}</span>
+                                            <span class="msg-pill {% if msg.is_read %}status-read{% else %}status-unread{% endif %}">
+                                                {{ msg.is_read|yesno:"Read by instructor,Sent" }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="sent-message-meta">
+                                        <span><i class="fa-solid fa-chalkboard-user"></i> To: <strong>{{ msg.instructor.name }}</strong></span>
+                                        <span>
+                                            <i class="fa-solid fa-book"></i>
+                                            {% if msg.course %}
+                                                <a href="{% url 'courses:course_detail' msg.course.pk %}">{{ msg.course.title }}</a>
+                                            {% else %}
+                                                General inquiry
+                                            {% endif %}
+                                        </span>
+                                        <span><i class="fa-regular fa-clock"></i> {{ msg.created_at|date:"M j, Y, g:i a" }}</span>
+                                    </div>
+                                    <div class="sent-message-body">
+                                        {{ msg.message|linebreaksbr }}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state-box">
+                            <i class="fa-solid fa-envelope-open-text" style="font-size: 2.2rem; color: var(--text-muted); margin-bottom: 0.75rem;"></i>
+                            <h3 style="color: var(--dark); margin-bottom: 0.5rem;">No sent messages yet</h3>
+                            <p style="margin-bottom: 1.25rem;">Need help with a course? Open any enrolled course and use Contact Instructor to send a message.</p>
+                            <a href="{% url 'courses:course_list' %}" class="btn btn-outline btn-sm">Browse courses</a>
                         </div>
                     {% endif %}
                 </div>
@@ -327,6 +577,24 @@
         </div>
 
     {% elif role == "Instructor" %}
+        <section class="mini-stats-grid" aria-label="Instructor teaching statistics">
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Courses</span>
+                <strong class="mini-stat-val">{{ instructor_stats.courses }}</strong>
+            </article>
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Published</span>
+                <strong class="mini-stat-val">{{ instructor_stats.published_courses }}</strong>
+            </article>
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Quizzes</span>
+                <strong class="mini-stat-val">{{ instructor_stats.quizzes }}</strong>
+            </article>
+            <article class="mini-stat-card">
+                <span class="mini-stat-label">Enrolled Students</span>
+                <strong class="mini-stat-val">{{ instructor_stats.enrolled_students }}</strong>
+            </article>
+        </section>
         <div class="dashboard-grid">
             <div class="main-dash-col">
                 <div class="dash-card">
@@ -386,6 +654,9 @@
                 <div class="dash-card">
                     <div class="dash-card-header">
                         <h2>Instructor profile</h2>
+                        <a href="{% url 'accounts:instructor_profile_edit' %}" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </a>
                     </div>
                     <dl class="profile-details-grid">
                         <div class="profile-item">
@@ -406,6 +677,9 @@
                         </div>
                     </dl>
                     <div style="margin-top: 1.75rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                        <a href="{% url 'accounts:instructor_profile' %}" class="btn btn-secondary">
+                            <i class="fa-solid fa-id-badge"></i> View Profile
+                        </a>
                         <a href="{% url 'courses:instructor_dashboard' %}" class="btn btn-primary">
                             <i class="fa-solid fa-chalkboard-user"></i> Go to Instructor Hub
                         </a>
@@ -424,4 +698,33 @@
         </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const tabButtons = document.querySelectorAll(".dash-tab-btn[data-tab-target]");
+        const tabPanels = document.querySelectorAll(".dash-tab-panel");
+        if (!tabButtons.length) {
+            return;
+        }
+        tabButtons.forEach(function (button) {
+            button.addEventListener("click", function (event) {
+                event.preventDefault();
+                const target = button.getAttribute("data-tab-target");
+                tabButtons.forEach(function (btn) {
+                    const isActive = btn.getAttribute("data-tab-target") === target;
+                    btn.classList.toggle("active", isActive);
+                    btn.setAttribute("aria-selected", isActive ? "true" : "false");
+                });
+                tabPanels.forEach(function (panel) {
+                    panel.classList.toggle("is-hidden", panel.id !== "tab-panel-" + target);
+                });
+                const url = new URL(window.location.href);
+                url.searchParams.set("tab", target);
+                window.history.replaceState({}, "", url.toString());
+            });
+        });
+    });
+</script>
 {% endblock %}

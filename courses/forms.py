@@ -12,7 +12,7 @@ from .models import (
     Order,
     Quiz,
 )
-from accounts.models import Enrollment
+from accounts.models import Enrollment, Student
 from .models import ContactMessage
 from .validators import (
     ALLOWED_NOTES_EXTENSIONS,
@@ -388,10 +388,11 @@ class AdminOrderCreateForm(AdminOrderForm):
 class ContactMessageForm(forms.ModelForm):
     """Form for students to contact instructors."""
 
-    def __init__(self, user, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if user.is_authenticated and not user.is_staff:
-            # Get courses the student is enrolled in
+        self.fields["course"].required = False
+        self.fields["subject"].required = False
+        if user is not None and user.is_authenticated and not user.is_staff:
             student_profile = (
                 Student.objects.filter(user=user)
                 .select_related("user")
@@ -419,10 +420,10 @@ class ContactMessageForm(forms.ModelForm):
             "priority": "Priority",
         }
         widgets = {
-            "course": forms.ModelChoiceField(
-                queryset=Course.objects.none(),
-                required=False,
-                widget=forms.Select(attrs={"class": "form-control"}),
+            "course": forms.Select(
+                attrs={
+                    "class": "form-control",
+                }
             ),
             "subject": forms.TextInput(
                 attrs={

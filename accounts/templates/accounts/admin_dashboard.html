@@ -517,9 +517,23 @@
                 <article class="stat-card">
                     <div class="stat-topline">
                         <p class="stat-label">Courses</p>
-                        <span class="stat-tag">Catalog</span>
+                        <span class="stat-tag">{{ admin_stats.published_courses }} published</span>
                     </div>
                     <strong class="stat-value">{{ admin_stats.courses }}</strong>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-topline">
+                        <p class="stat-label">Quizzes</p>
+                        <span class="stat-tag">{{ admin_stats.quiz_attempts }} attempts</span>
+                    </div>
+                    <strong class="stat-value">{{ admin_stats.quizzes }}</strong>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-topline">
+                        <p class="stat-label">Enrolled students</p>
+                        <span class="stat-tag">{{ admin_stats.enrollments }} enrollments</span>
+                    </div>
+                    <strong class="stat-value">{{ admin_stats.enrolled_students }}</strong>
                 </article>
                 <article class="stat-card">
                     <div class="stat-topline">

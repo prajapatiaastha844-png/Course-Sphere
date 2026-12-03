@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Instructor Profile | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-hero {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #ffffff;
+        padding: 2.75rem 0;
+        margin-bottom: 2.25rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .profile-hero-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+    .profile-eyebrow {
+        color: #c084fc;
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+    .profile-hero h1 {
+        font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin-bottom: 0.35rem;
+    }
+    .profile-hero p {
+        color: #94a3b8;
+        font-size: 1rem;
+    }
+    .profile-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+    .profile-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+        gap: 2rem;
+        align-items: start;
+    }
+    .profile-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.75rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .profile-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .profile-card-header h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--dark);
+    }
+    .profile-dl {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.35rem;
+    }
+    .profile-dl dt {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.3rem;
+    }
+    .profile-dl dd {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--dark);
+        overflow-wrap: anywhere;
+    }
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: var(--success-bg);
+        color: var(--success);
+        border: 1px solid var(--success-border);
+    }
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.5rem;
+    }
+    .mini-stat {
+        padding: 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--bg-body);
+    }
+    .mini-stat-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+    .mini-stat-value {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--dark);
+    }
+    .course-list {
+        display: grid;
+        gap: 0.85rem;
+    }
+    .course-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+    }
+    .course-item h3 {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.15rem;
+    }
+    .course-item p {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+    }
+    @media (max-width: 860px) {
+        .profile-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+    @media (max-width: 560px) {
+        .profile-dl,
+        .stats-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="profile-hero">
+    <div class="container">
+        <div class="profile-hero-row">
+            <div style="display: flex; align-items: center; gap: 1.25rem;">
+                {% if instructor.image %}
+                    <img src="{{ instructor.image.url }}" alt="{{ instructor.name }}" style="width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.35);">
+                {% endif %}
+                <div>
+                    <p class="profile-eyebrow">Instructor profile</p>
+                    <h1>{{ instructor.name }}</h1>
+                    <p>{{ instructor.email }} &middot; Employee ID {{ instructor.employee_id }}</p>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'accounts:instructor_profile_edit' %}" class="btn btn-primary">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit profile
+                </a>
+                <a href="{% url 'courses:instructor_dashboard' %}" class="btn btn-secondary">
+                    <i class="fa-solid fa-chalkboard-user"></i> Instructor Hub
+                </a>
+                <a href="{% url 'accounts:dashboard' %}" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <div class="profile-layout">
+        <section class="profile-card" aria-labelledby="instructor-details-heading">
+            <div class="profile-card-header">
+                <h2 id="instructor-details-heading">Instructor details</h2>
+                <span class="status-pill">{{ instructor.user.is_active|yesno:"Active,Inactive" }}</span>
+            </div>
+            <dl class="profile-dl">
+                <div>
+                    <dt>Full Name</dt>
+                    <dd>{{ instructor.name }}</dd>
+                </div>
+                <div>
+                    <dt>Email Address</dt>
+                    <dd>{{ instructor.email }}</dd>
+                </div>
+                <div>
+                    <dt>Employee ID</dt>
+                    <dd>{{ instructor.employee_id }}</dd>
+                </div>
+                <div>
+                    <dt>Specialization</dt>
+                    <dd>{{ instructor.specialization }}</dd>
+                </div>
+            </dl>
+        </section>
+
+        <aside class="profile-card" aria-labelledby="teaching-summary-heading">
+            <div class="profile-card-header">
+                <h2 id="teaching-summary-heading">Teaching summary</h2>
+            </div>
+            <div class="stats-row" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                <div class="mini-stat">
+                    <span class="mini-stat-label">Courses</span>
+                    <strong class="mini-stat-value">{{ courses|length }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-stat-label">Published</span>
+                    <strong class="mini-stat-value">{{ published_count }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-stat-label">Quizzes</span>
+                    <strong class="mini-stat-value">{{ total_quizzes }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-stat-label">Enrolled Students</span>
+                    <strong class="mini-stat-value">{{ enrolled_students_count }}</strong>
+                </div>
+            </div>
+            {% if courses %}
+                <div class="course-list">
+                    {% for course in courses %}
+                        <div class="course-item">
+                            <div>
+                                <h3>{{ course.title }}</h3>
+                                <p>{{ course.category }} &middot; {{ course.enrollments.count }} learner{{ course.enrollments.count|pluralize }}</p>
+                            </div>
+                            <a href="{% url 'courses:manage_course_contents' course.pk %}" class="btn btn-outline btn-sm">Manage</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1rem;">
+                    You haven't created any courses yet.
+                </p>
+                <a href="{% url 'courses:add_course' %}" class="btn btn-primary btn-sm">Create first course</a>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

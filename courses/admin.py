@@ -4,6 +4,7 @@ from accounts.models import Enrollment
 from .models import (
     Cart,
     Choice,
+    ContactMessage,
     Course,
     CourseCertificate,
     CourseContent,
@@ -174,3 +175,12 @@ class LessonCommentAdmin(admin.ModelAdmin):
     search_fields = ("body", "author__username", "lesson__title")
     ordering = ("-created_at",)
     list_select_related = ("lesson", "author", "parent")
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ("subject", "student", "instructor", "course", "priority", "is_read", "created_at")
+    list_filter = ("priority", "is_read", "created_at")
+    search_fields = ("subject", "message", "student__username", "student__email", "instructor__name")
+    ordering = ("-created_at",)
+    list_select_related = ("student", "instructor", "course")

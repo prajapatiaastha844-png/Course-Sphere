@@ -271,6 +271,49 @@ class AdminInstructorForm(PersonAdminForm):
         fields = ("name", "email", "employee_id", "specialization", "image")
 
 
+class InstructorProfileForm(PersonAdminForm):
+    """Self-service edit form for an instructor's own profile details."""
+
+    class Meta:
+        model = Instructor
+        fields = ("name", "email", "specialization", "image")
+        labels = {
+            "name": "Full Name",
+            "email": "Email Address",
+            "specialization": "Specialization",
+            "image": "Profile Picture",
+        }
+        widgets = {
+            "name": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "Enter your full name",
+                    "required": True,
+                }
+            ),
+            "email": forms.EmailInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "you@example.com",
+                    "required": True,
+                }
+            ),
+            "specialization": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "e.g. Web Development, Data Science",
+                    "required": True,
+                }
+            ),
+            "image": forms.ClearableFileInput(
+                attrs={
+                    "class": "form-control",
+                    "accept": "image/*",
+                }
+            ),
+        }
+
+
 class ForgotPasswordForm(forms.Form):
     email = forms.EmailField()
 

@@ -66,4 +66,6 @@ urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("profile/", views.student_profile, name="student_profile"),
     path("profile/edit/", views.student_profile_edit, name="student_profile_edit"),
+    path("instructor/profile/", views.instructor_profile, name="instructor_profile"),
+    path("instructor/profile/edit/", views.instructor_profile_edit, name="instructor_profile_edit"),
 ]

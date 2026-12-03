@@ -22,7 +22,15 @@ from django.utils.crypto import salted_hmac
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from courses.models import Course, CourseCertificate, LessonProgress, Order
+from courses.models import (
+    ContactMessage,
+    Course,
+    CourseCertificate,
+    LessonProgress,
+    Order,
+    Quiz,
+    QuizAttempt,
+)
 
 from .forms import (
     AdminCourseForm,
@@ -34,6 +42,7 @@ from .forms import (
     AdminUserForm,
     AdminUserCreateForm,
     ForgotPasswordForm,
+    InstructorProfileForm,
     InstructorRegistrationForm,
     OTPPasswordResetForm,
     StudentProfileForm,
@@ -92,6 +101,13 @@ def _get_student_profile(request):
     if student is None:
         raise PermissionDenied
     return student
+
+
+def _get_instructor_profile(request):
+    instructor = Instructor.objects.select_related("user").filter(user=request.user).first()
+    if instructor is None:
+        raise PermissionDenied
+    return instructor
 
 
 def _create_registered_profile(form, profile_model):
@@ -738,7 +754,17 @@ def dashboard(request):
 
     context = {"profile": profile, "role": role}
     if isinstance(profile, Instructor):
-        context["courses"] = profile.courses.all()
+        instructor_courses = profile.courses.all()
+        context["courses"] = instructor_courses
+        context["instructor_stats"] = {
+            "courses": instructor_courses.count(),
+            "published_courses": instructor_courses.filter(is_published=True).count(),
+            "quizzes": Quiz.objects.filter(course__instructor=profile).count(),
+            "enrolled_students": Enrollment.objects.filter(course__instructor=profile)
+            .values("student_id")
+            .distinct()
+            .count(),
+        }
     elif isinstance(profile, Student):
         enrollments = list(
             Enrollment.objects.filter(student=profile).select_related("course__instructor")
@@ -773,10 +799,29 @@ def dashboard(request):
                     "certificate": certificates_by_course.get(course.pk),
                 }
             )
+        active_tab = request.GET.get("tab", "courses").strip().lower()
+        if active_tab not in {"courses", "cart", "messages"}:
+            active_tab = "courses"
+        sent_messages = list(
+            ContactMessage.objects.filter(student=request.user)
+            .select_related("instructor", "course")
+            .order_by("-created_at")
+        )
         context["cart_items"] = profile.cart_items.select_related("course")
         context["enrolled_courses"] = enrolled_courses
         context["enrollments"] = enrollments
         context["enrollment_cards"] = enrollment_cards
+        context["sent_messages"] = sent_messages
+        context["active_tab"] = active_tab
+        context["student_stats"] = {
+            "enrolled_courses": len(enrolled_courses),
+            "quizzes_taken": QuizAttempt.objects.filter(student=profile)
+            .values("quiz_id")
+            .distinct()
+            .count(),
+            "lessons_completed": sum(completed_lessons_by_course.values()),
+            "certificates": len(certificates_by_course),
+        }
     elif request.user.is_staff:
         successful_orders = Order.objects.filter(status=Order.Status.SUCCESS)
         user_model = get_user_model()
@@ -788,8 +833,14 @@ def dashboard(request):
                     "active_users": user_model.objects.filter(is_active=True).count(),
                     "inactive_users": user_model.objects.filter(is_active=False).count(),
                     "students": Student.objects.count(),
+                    "enrolled_students": Enrollment.objects.values("student_id")
+                    .distinct()
+                    .count(),
                     "instructors": Instructor.objects.count(),
                     "courses": Course.objects.count(),
+                    "published_courses": Course.objects.filter(is_published=True).count(),
+                    "quizzes": Quiz.objects.count(),
+                    "quiz_attempts": QuizAttempt.objects.count(),
                     "enrollments": Enrollment.objects.count(),
                     "orders": Order.objects.count(),
                     "successful_orders": successful_orders.count(),
@@ -854,6 +905,56 @@ def student_profile_edit(request):
         "accounts/student_profile_edit.html",
         {
             "student": student,
+            "form": form,
+        },
+    )
+
+
+@login_required(login_url="accounts:login")
+def instructor_profile(request):
+    """Display the signed-in instructor's profile details and teaching summary."""
+    instructor = _get_instructor_profile(request)
+    courses = list(instructor.courses.prefetch_related("enrollments").order_by("-created_at"))
+    total_enrollments = sum(course.enrollments.count() for course in courses)
+    total_quizzes = Quiz.objects.filter(course__instructor=instructor).count()
+    enrolled_students_count = (
+        Enrollment.objects.filter(course__instructor=instructor)
+        .values("student_id")
+        .distinct()
+        .count()
+    )
+    return render(
+        request,
+        "accounts/instructor_profile.html",
+        {
+            "instructor": instructor,
+            "courses": courses,
+            "published_count": sum(1 for c in courses if c.is_published),
+            "total_enrollments": total_enrollments,
+            "total_quizzes": total_quizzes,
+            "enrolled_students_count": enrolled_students_count,
+        },
+    )
+
+
+@login_required(login_url="accounts:login")
+def instructor_profile_edit(request):
+    """Allow the signed-in instructor to update their profile details."""
+    instructor = _get_instructor_profile(request)
+    form = InstructorProfileForm(
+        request.POST or None, request.FILES or None, instance=instructor
+    )
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            _save_profile_with_user_sync(form)
+        messages.success(request, "Your instructor profile has been updated.")
+        return redirect("accounts:instructor_profile")
+
+    return render(
+        request,
+        "accounts/instructor_profile_edit.html",
+        {
+            "instructor": instructor,
             "form": form,
         },
     )

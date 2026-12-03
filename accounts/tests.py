@@ -1492,3 +1492,328 @@ class StudentProfileTests(TestCase):
         self.assertEqual(self.student.email, "profile-student@example.com")
 
 
+class StudentSentMessagesDashboardTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.student_user = user_model.objects.create_user(
+            username="msg-student@example.com",
+            email="msg-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Rohan Das",
+            email=self.student_user.email,
+            student_id="ST-MSG-01",
+        )
+        self.other_student_user = user_model.objects.create_user(
+            username="other-msg-student@example.com",
+            email="other-msg-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.other_student = Student.objects.create(
+            user=self.other_student_user,
+            name="Other Learner",
+            email=self.other_student_user.email,
+            student_id="ST-MSG-02",
+        )
+        self.instructor_user = user_model.objects.create_user(
+            username="msg-inst@example.com",
+            email="msg-inst@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Neha Kapoor",
+            email=self.instructor_user.email,
+            employee_id="IN-MSG-01",
+            specialization="Python",
+        )
+        self.course = Course.objects.create(
+            title="Python Mastery",
+            category="Programming",
+            price="0.00",
+            description="Complete Python course.",
+            instructor=self.instructor,
+            is_published=True,
+        )
+        Enrollment.objects.create(student=self.student, course=self.course)
+        Enrollment.objects.create(student=self.other_student, course=self.course)
+
+    def test_student_dashboard_sent_messages_tab_displays_own_messages_and_empty_state(self):
+        from courses.models import ContactMessage
+
+        self.client.force_login(self.student_user)
+        empty_resp = self.client.get(reverse("accounts:dashboard"), {"tab": "messages"})
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(empty_resp.context["active_tab"], "messages")
+        self.assertContains(empty_resp, "Sent Messages (0)")
+        self.assertContains(empty_resp, "No sent messages yet")
+
+        # Send a message through contact_instructor view
+        contact_url = reverse(
+            "courses:contact_instructor", kwargs={"course_pk": self.course.pk}
+        )
+        self.assertEqual(self.client.get(contact_url).status_code, 200)
+        self.client.post(
+            contact_url,
+            {
+                "course": str(self.course.pk),
+                "subject": "Clarification on Decorators",
+                "message": "Could you share one more example of functools.wraps?",
+                "priority": ContactMessage.Priority.HIGH,
+            },
+        )
+
+        # Another student's message must not appear in this student's tab
+        ContactMessage.objects.create(
+            student=self.other_student_user,
+            instructor=self.instructor,
+            course=self.course,
+            subject="Private Other Question",
+            message="Should not leak to Rohan",
+            priority=ContactMessage.Priority.LOW,
+        )
+
+        resp = self.client.get(reverse("accounts:dashboard"), {"tab": "messages"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context["active_tab"], "messages")
+        self.assertContains(resp, "Sent Messages (1)")
+        self.assertContains(resp, "Clarification on Decorators")
+        self.assertContains(resp, "Could you share one more example of functools.wraps?")
+        self.assertContains(resp, "Neha Kapoor")
+        self.assertContains(resp, "Python Mastery")
+        self.assertContains(resp, "High")
+        self.assertNotContains(resp, "Private Other Question")
+
+        # Invalid tab safely defaults to courses
+        fallback_resp = self.client.get(reverse("accounts:dashboard"), {"tab": "unknown"})
+        self.assertEqual(fallback_resp.context["active_tab"], "courses")
+
+
+class InstructorProfileTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.instructor_user = user_model.objects.create_user(
+            username="inst-prof@example.com",
+            email="inst-prof@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Dr. Kavita Iyer",
+            email="inst-prof@example.com",
+            employee_id="IN-PROF-201",
+            specialization="Machine Learning",
+        )
+        self.student_user = user_model.objects.create_user(
+            username="inst-prof-student@example.com",
+            email="inst-prof-student@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student = Student.objects.create(
+            user=self.student_user,
+            name="Student User",
+            email="inst-prof-student@example.com",
+            student_id="ST-IP-1",
+        )
+        self.course = Course.objects.create(
+            title="Applied ML Systems",
+            category="AI & ML",
+            price="500.00",
+            description="Practical machine learning.",
+            instructor=self.instructor,
+            is_published=True,
+        )
+        Enrollment.objects.create(student=self.student, course=self.course)
+
+    def test_requires_authentication_and_instructor_profile(self):
+        profile_url = reverse("accounts:instructor_profile")
+        edit_url = reverse("accounts:instructor_profile_edit")
+
+        self.assertRedirects(
+            self.client.get(profile_url),
+            f"{reverse('accounts:login')}?next={profile_url}",
+        )
+        self.assertRedirects(
+            self.client.get(edit_url),
+            f"{reverse('accounts:login')}?next={edit_url}",
+        )
+
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(profile_url).status_code, 403)
+        self.assertEqual(self.client.get(edit_url).status_code, 403)
+
+    def test_instructor_can_view_profile_and_teaching_summary(self):
+        self.client.force_login(self.instructor_user)
+
+        dash_resp = self.client.get(reverse("accounts:dashboard"))
+        self.assertContains(dash_resp, reverse("accounts:instructor_profile"))
+        self.assertContains(dash_resp, reverse("accounts:instructor_profile_edit"))
+
+        resp = self.client.get(reverse("accounts:instructor_profile"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTemplateUsed(resp, "accounts/instructor_profile.html")
+        self.assertContains(resp, "Dr. Kavita Iyer")
+        self.assertContains(resp, "inst-prof@example.com")
+        self.assertContains(resp, "IN-PROF-201")
+        self.assertContains(resp, "Machine Learning")
+        self.assertContains(resp, "Applied ML Systems")
+
+    def test_instructor_can_edit_profile_and_syncs_auth_user(self):
+        self.client.force_login(self.instructor_user)
+        edit_url = reverse("accounts:instructor_profile_edit")
+
+        get_resp = self.client.get(edit_url)
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertTemplateUsed(get_resp, "accounts/instructor_profile_edit.html")
+
+        post_resp = self.client.post(
+            edit_url,
+            {
+                "name": "Prof. Kavita Nair",
+                "email": "kavita.nair@example.com",
+                "specialization": "Deep Learning",
+                "employee_id": "TAMPERED-EMP",
+            },
+            follow=True,
+        )
+        self.assertRedirects(post_resp, reverse("accounts:instructor_profile"))
+        self.assertContains(post_resp, "Your instructor profile has been updated.")
+
+        self.instructor.refresh_from_db()
+        self.instructor_user.refresh_from_db()
+        self.assertEqual(self.instructor.name, "Prof. Kavita Nair")
+        self.assertEqual(self.instructor.email, "kavita.nair@example.com")
+        self.assertEqual(self.instructor.specialization, "Deep Learning")
+        self.assertEqual(self.instructor.employee_id, "IN-PROF-201")
+        self.assertEqual(self.instructor_user.email, "kavita.nair@example.com")
+        self.assertEqual(self.instructor_user.username, "kavita.nair@example.com")
+
+    def test_instructor_profile_edit_rejects_duplicate_email(self):
+        self.client.force_login(self.instructor_user)
+        resp = self.client.post(
+            reverse("accounts:instructor_profile_edit"),
+            {
+                "name": "Dr. Kavita Iyer",
+                "email": self.student.email,
+                "specialization": "Machine Learning",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "An account with this email address already exists.")
+        self.instructor.refresh_from_db()
+        self.assertEqual(self.instructor.email, "inst-prof@example.com")
+
+
+class DashboardStatsTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.admin_user = user_model.objects.create_user(
+            username="stats-admin@example.com",
+            email="stats-admin@example.com",
+            password="StrongPassword-2026!",
+            is_staff=True,
+        )
+        self.instructor_user = user_model.objects.create_user(
+            username="stats-inst@example.com",
+            email="stats-inst@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.instructor = Instructor.objects.create(
+            user=self.instructor_user,
+            name="Stats Instructor",
+            email=self.instructor_user.email,
+            employee_id="IN-STATS-01",
+            specialization="Data Science",
+        )
+        self.student1_user = user_model.objects.create_user(
+            username="stats-st1@example.com",
+            email="stats-st1@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student1 = Student.objects.create(
+            user=self.student1_user,
+            name="Student One",
+            email=self.student1_user.email,
+            student_id="ST-STAT-1",
+        )
+        self.student2_user = user_model.objects.create_user(
+            username="stats-st2@example.com",
+            email="stats-st2@example.com",
+            password="StrongPassword-2026!",
+        )
+        self.student2 = Student.objects.create(
+            user=self.student2_user,
+            name="Student Two",
+            email=self.student2_user.email,
+            student_id="ST-STAT-2",
+        )
+        self.course1 = Course.objects.create(
+            title="Stats Course 1",
+            category="Data",
+            price="0.00",
+            description="Course 1",
+            instructor=self.instructor,
+            is_published=True,
+        )
+        self.course2 = Course.objects.create(
+            title="Stats Course 2",
+            category="Data",
+            price="100.00",
+            description="Course 2",
+            instructor=self.instructor,
+            is_published=False,
+        )
+        from courses.models import CourseModule, Quiz, QuizAttempt
+
+        mod1 = CourseModule.objects.create(course=self.course1, title="M1", position=1)
+        mod2 = CourseModule.objects.create(course=self.course2, title="M2", position=1)
+        self.quiz1 = Quiz.objects.create(course=self.course1, module=mod1, title="Quiz 1")
+        self.quiz2 = Quiz.objects.create(course=self.course2, module=mod2, title="Quiz 2")
+
+        # Student 1 enrolled in 2 courses (still 1 unique student across 2 enrollments), Student 2 in 1 course
+        Enrollment.objects.create(student=self.student1, course=self.course1)
+        Enrollment.objects.create(student=self.student1, course=self.course2)
+        Enrollment.objects.create(student=self.student2, course=self.course1)
+        QuizAttempt.objects.create(quiz=self.quiz1, student=self.student1, score=90, passed=True)
+
+    def test_admin_instructor_and_student_dashboards_include_courses_quizzes_and_enrolled_students_stats(self):
+        # Admin dashboard stats
+        self.client.force_login(self.admin_user)
+        admin_resp = self.client.get(reverse("accounts:dashboard"))
+        self.assertEqual(admin_resp.status_code, 200)
+        stats = admin_resp.context["admin_stats"]
+        self.assertEqual(stats["courses"], 2)
+        self.assertEqual(stats["published_courses"], 1)
+        self.assertEqual(stats["quizzes"], 2)
+        self.assertEqual(stats["quiz_attempts"], 1)
+        self.assertEqual(stats["enrolled_students"], 2)
+        self.assertEqual(stats["enrollments"], 3)
+        self.assertContains(admin_resp, "Quizzes")
+        self.assertContains(admin_resp, "Enrolled students")
+
+        # Instructor account dashboard & Instructor Hub stats
+        self.client.force_login(self.instructor_user)
+        inst_dash = self.client.get(reverse("accounts:dashboard"))
+        self.assertEqual(inst_dash.context["instructor_stats"]["courses"], 2)
+        self.assertEqual(inst_dash.context["instructor_stats"]["quizzes"], 2)
+        self.assertEqual(inst_dash.context["instructor_stats"]["enrolled_students"], 2)
+
+        hub_resp = self.client.get(reverse("courses:instructor_dashboard"))
+        self.assertEqual(hub_resp.context["total_courses"], 2)
+        self.assertEqual(hub_resp.context["total_quizzes"], 2)
+        self.assertEqual(hub_resp.context["enrolled_students_count"], 2)
+        self.assertEqual(hub_resp.context["total_enrollments"], 3)
+
+        inst_profile = self.client.get(reverse("accounts:instructor_profile"))
+        self.assertEqual(inst_profile.context["total_quizzes"], 2)
+        self.assertEqual(inst_profile.context["enrolled_students_count"], 2)
+
+        # Student dashboard stats
+        self.client.force_login(self.student1_user)
+        stu_resp = self.client.get(reverse("accounts:dashboard"))
+        self.assertEqual(stu_resp.context["student_stats"]["enrolled_courses"], 2)
+        self.assertEqual(stu_resp.context["student_stats"]["quizzes_taken"], 1)
+
+

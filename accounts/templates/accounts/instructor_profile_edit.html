@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Instructor Profile | CourseSphere{% endblock %}
+
+{% block extra_css %}
+<style>
+    .edit-profile-wrap {
+        max-width: 680px;
+        margin: 2.5rem auto 0;
+    }
+    .edit-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .edit-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .edit-header h1 {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin-bottom: 0.35rem;
+    }
+    .edit-header p {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+    }
+    .readonly-meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--bg-body);
+    }
+    .readonly-meta span {
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.2rem;
+    }
+    .readonly-meta strong {
+        font-size: 0.96rem;
+        color: var(--dark);
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    .form-group label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.45rem;
+    }
+    .form-control {
+        width: 100%;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font: inherit;
+        color: var(--dark);
+        background: #ffffff;
+        transition: var(--transition);
+    }
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .errorlist {
+        list-style: none;
+        margin-top: 0.4rem;
+        color: var(--danger);
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
+    }
+    @media (max-width: 560px) {
+        .readonly-meta {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="edit-profile-wrap">
+        <div class="edit-card">
+            <div class="edit-header">
+                <h1>Edit instructor profile</h1>
+                <p>Update your display name, contact email address, and specialization.</p>
+            </div>
+
+            <div class="readonly-meta">
+                <div>
+                    <span>Employee ID</span>
+                    <strong>{{ instructor.employee_id }}</strong>
+                </div>
+                <div>
+                    <span>Account Status</span>
+                    <strong>{{ instructor.user.is_active|yesno:"Active,Inactive" }}</strong>
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            {{ field.errors }}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-check"></i> Save changes
+                    </button>
+                    <a href="{% url 'accounts:instructor_profile' %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

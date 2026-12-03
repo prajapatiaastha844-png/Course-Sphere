@@ -495,7 +495,7 @@
                             </a>
                         </li>
                         <li>
-                            <a href="{% url 'accounts:dashboard' %}" class="nav-link">
+                            <a href="{% url 'accounts:instructor_profile' %}" class="nav-link">
                                 <i class="fa-solid fa-id-badge"></i> My Profile
                             </a>
                         </li>
@@ -633,7 +633,7 @@
                         {% if current_user_role == "Instructor" %}
                             <li><a href="{% url 'courses:instructor_dashboard' %}">Instructor Hub</a></li>
                             <li><a href="{% url 'courses:add_course' %}">Create New Course</a></li>
-                            <li><a href="{% url 'accounts:dashboard' %}">Instructor Profile</a></li>
+                            <li><a href="{% url 'accounts:instructor_profile' %}">Instructor Profile</a></li>
                         {% elif not user.is_authenticated %}
                             <li><a href="{% url 'accounts:register' role='instructor' %}">Teach on CourseSphere</a></li>
                         {% endif %}
