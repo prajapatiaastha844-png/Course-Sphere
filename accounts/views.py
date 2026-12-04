@@ -1,3 +1,4 @@
+import json
 import hmac
 import secrets
 from datetime import timedelta
@@ -14,7 +15,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Count
+from django.db.models.functions import TruncDay
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -1065,3 +1067,47 @@ def reset_password(request):
             form.add_error(None, INVALID_OTP_MESSAGE)
 
     return render(request, "accounts/reset_password.html", {"form": form})
+
+
+@login_required(login_url="accounts:login")
+def course_enrollments_chart(request):
+    """Render a line chart of course enrollments over the last 30 days."""
+    today = timezone.now().date()
+    thirty_days_ago = today - datetime.timedelta(days=30)
+
+    enrollments_by_day = (
+        Enrollment.objects.filter(date_enrolled__date__gte=thirty_days_ago)
+        .annotate(day=TruncDay("date_enrolled"))
+        .values("day")
+        .annotate(count=Count("id"))
+        .order_by("day")
+    )
+
+    labels = [entry["day"].strftime("%b %d") for entry in enrollments_by_day]
+    data = [entry["count"] for entry in enrollments_by_day]
+
+    # Ensure 30 days are represented even if some days have zero enrollments
+    from collections import OrderedDict
+
+    # Create a dict mapping day -> count for quick lookup
+    counts_dict = OrderedDict()
+    for entry in enrollments_by_day:
+        key = entry["day"].strftime("%Y-%m-%d")
+        counts_dict[key] = entry["count"]
+
+    # Fill missing days with 0
+    full_labels = []
+    full_data = []
+    delta = timedelta(days=1)
+    current = thirty_days_ago
+    while current <= today:
+        day_key = current.strftime("%Y-%m-%d")
+        full_labels.append(current.strftime("%b %d"))
+        full_data.append(counts_dict.get(day_key, 0))
+        current += delta
+
+    context = {
+        "chart_labels": json.dumps(full_labels),
+        "chart_data": json.dumps(full_data),
+    }
+    return render(request, "accounts/course_enrollment_chart.html", context)

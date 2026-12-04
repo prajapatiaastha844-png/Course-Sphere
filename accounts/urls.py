@@ -63,6 +63,7 @@ urlpatterns = [
         views.admin_toggle_user_active,
         name="admin_record_toggle_active",
     ),
+    path("chart/enrollments/", views.course_enrollments_chart, name="course_enrollments_chart"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("profile/", views.student_profile, name="student_profile"),
     path("profile/edit/", views.student_profile_edit, name="student_profile_edit"),

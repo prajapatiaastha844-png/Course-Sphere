@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_js %}
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Course Enrollments Over Time</h2>
+    <canvas id="enrollmentChart" height="400"></canvas>
+</div>
+
+<script>
+    // Data passed from the Django view
+    const labels = {{ chart_labels }};
+    const data = {{ chart_data }};
+
+    const ctx = document.getElementById('enrollmentChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Enrollments',
+                data: data,
+                borderColor: 'rgb(37, 99, 235)',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                tension: 0.2,
+                fill: true,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false,
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                },
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: true,
+                        color: 'rgba(0,0,0,0.1)',
+                    },
+                    ticks: {
+                        color: '#64748b',
+                    },
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        display: true,
+                        color: 'rgba(0,0,0,0.1)',
+                    },
+                    ticks: {
+                        color: '#64748b',
+                    },
+                },
+            },
+        },
+    });
+</script>
+{% endblock %}

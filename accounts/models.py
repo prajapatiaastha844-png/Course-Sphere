@@ -40,6 +40,11 @@ class Person(models.Model):
         blank=True,
         verbose_name="Profile picture",
     )
+    bio = models.TextField(
+        blank=True,
+        verbose_name="Biography",
+        help_text="Tell everyone a little about yourself",
+    )
 
     class Meta:
         abstract = True
